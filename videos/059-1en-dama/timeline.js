@@ -15,7 +15,11 @@ export const REGI = { pour0: 10.7, pour1: 12.8, stop0: 12.0, stop1: 12.3, show: 
 // ⑤ 塔：高さ h = H0*exp(K*(t-CUT.s5))
 export const TOWER = { H0: 2, K: 2.95, end: 17.0, pull: 16.4, ceil: 60, cloud: 1500, drop: 17.1, show: 14.1 };
 // ⑥ 落ちて回って止まる
-export const SPIN = { fall0: 17.5, land: 17.9, stop: 20.6, show: 19.0 };
+export const SPIN = { fall0: 17.5, land: 17.9, stop: 20.6, show: 19.0, w0: 7 };
+// 転がりながら回る1円玉：傾き（0 で平ら）と、首振りの角度。音のカチカチもここから求める
+const spinU = t => Math.min(1, Math.max(0, (t - SPIN.land) / (SPIN.stop - SPIN.land)));
+export const spinTilt = t => 1.25 * Math.sqrt(1 - spinU(t));
+export const spinPsi = t => SPIN.w0 * (SPIN.stop - SPIN.land) * (1 - (1 - spinU(t)) ** 0.6) / 0.6;
 
 // 読み上げ（VOICEVOX:ずんだもん、speed 1.3）。[時刻, 文]
 export const VOICE_SPEED = 1.3;
