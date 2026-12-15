@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { createStage, W, H as SH } from '../../lib/stage3d.js';
 import { V3, M, mesh, makeFigure, canvasTex, lights, makeStars, makeEarth } from '../../lib/parts.js';
-import { TAU, rng, clamp, lerp, sstep } from '../../lib/util.js';
+import { TAU, rng, clamp, lerp, sstep, bump } from '../../lib/util.js';
 import * as TL from './timeline.js';
 
 export const meta = { title: 'ドミノは1.5倍の大きさを倒せる', duration: TL.DUR, fps: TL.FPS };
@@ -137,7 +137,7 @@ function buildTown(stage) {
   const grassT = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#7fae5f'; g.fillRect(0, 0, w, h); const r = rng(3); for (let i = 0; i < 400; i++) { g.fillStyle = r() < 0.5 ? '#76a457' : '#8bb96a'; g.fillRect(r() * w, r() * h, 3, 3); } }, [400, 400]);
   const grass = mesh(new THREE.PlaneGeometry(20000, 20000), M(0xffffff, { map: grassT, roughness: 1 }), false); grass.rotation.x = -Math.PI / 2; grass.position.y = -0.01; scene.add(grass);
   const roadT = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#a3a7ad'; g.fillRect(0, 0, w, h); g.fillStyle = '#4b5059'; g.fillRect(0, 0, w, 44); g.fillRect(0, 0, 44, h); g.fillStyle = '#e8e8e8'; for (let i = 0; i < 8; i++) { g.fillRect(i * 32 + 50, 20, 16, 4); } }, [90, 90]);
-  const city = mesh(new THREE.PlaneGeometry(3600, 3600), M(0xffffff, { map: roadT, roughness: 0.95 }), false); city.rotation.x = -Math.PI / 2; city.position.set(1700, -0.005, 0); scene.add(city);
+  const city = mesh(new THREE.PlaneGeometry(8000, 8000), M(0xffffff, { map: roadT, roughness: 0.95 }), false); city.rotation.x = -Math.PI / 2; city.position.set(3500, -0.005, 0); scene.add(city);
 
   // 部屋：床・奥の壁・横の壁（16個目が壊す）
   const floorT = canvasTex(512, 512, (g, w, h) => { g.fillStyle = '#a8713d'; g.fillRect(0, 0, w, h); for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#9c6736' : '#b47a45'; g.fillRect(0, i * 64, w, 62); g.fillStyle = 'rgba(60,30,10,.5)'; g.fillRect(((i * 197) % 400), i * 64, 3, 62); } }, [4, 3]);
@@ -196,12 +196,13 @@ function buildTown(stage) {
   }
   // 立つ人物（16個目の奥）
   const man = makeFigure({ shirt: 0xe5484d, standing: true }); man.g.scale.setScalar(FIG_S);
-  man.g.position.set(front[16] - Th[16] / 2 + 0.15, 0, -(Wd[16] / 2 + 0.42)); man.g.rotation.y = -0.35; scene.add(man.g);
+  man.g.position.set(front[16] - Th[16] - 0.25, 0, Wd[16] / 2 + 0.4); man.g.rotation.y = -0.5; scene.add(man.g);
   man.head.rotation.x = -0.55; man.eyes.forEach(e => e.scale.set(1.6, 1.6, 1)); man.mouth.scale.set(1.2, 1.1, 0.4);
   man.armR.rotation.set(-0.4, 0, 0.5); man.armL.rotation.set(-0.4, 0, -0.5);
 
   // 街：ビル（ドミノの通り道にあるものは、なぎ倒される）
   const winT = canvasTex(128, 256, (g, w, h) => { g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h); g.fillStyle = '#5b7da3'; for (let y = 0; y < 16; y++) for (let x = 0; x < 4; x++) g.fillRect(10 + x * 30, 6 + y * 16, 20, 10); });
+  const FIVE = V3(front[21] - Th[21] - 8, 0, Wd[21] / 2 + 13), TOWER = V3(front[29] + 40, 0, Wd[29] / 2 + 120);
   const r = rng(24), bs = [];
   const blocked = (x, z, w) => { for (let n = 14; n <= 36; n++) if (x + w / 2 > back[n] - 2 && x - w / 2 < front[n] + 2 && Math.abs(z) < Wd[n] / 2 + w / 2 + 2) return true; return false; };
   for (let ix = 0; ix < 120; ix++) for (let iz = -40; iz <= 40; iz++) {
@@ -209,7 +210,7 @@ function buildTown(stage) {
     if (r() < 0.12) continue;
     const near = sstep(20, 400, Math.hypot(x, z));
     const w = lerp(8, 18, near) + r() * 6, hb = lerp(5, 10, near) + r() ** 2 * lerp(6, 40, near);
-    if (Math.hypot(x - (front[21] + 4), z + Wd[21] / 2 + 14) < 22) continue;
+    if (Math.hypot(x - FIVE.x, z - FIVE.z) < 24 || Math.hypot(x - TOWER.x, z - TOWER.z) < 70) continue;
     if (blocked(x, z, w)) continue;
     // 倒される時刻：通り道の n 個目が、この建物の手前の角に届く時刻
     let tk = Infinity;
@@ -237,26 +238,26 @@ function buildTown(stage) {
   // 5階建てビル（21個目の奥）
   const fiveT = canvasTex(128, 128, (g, w, h) => { g.fillStyle = '#c9d3df'; g.fillRect(0, 0, w, h); g.fillStyle = '#3d5878'; for (let y = 0; y < 5; y++) for (let x = 0; x < 6; x++) g.fillRect(6 + x * 20, 6 + y * 25, 14, 14); });
   const five = mesh(new THREE.BoxGeometry(20, 17, 16), [M(0xffffff, { map: fiveT }), M(0xffffff, { map: fiveT }), M(0x9aa3ad), M(0x9aa3ad), M(0xffffff, { map: fiveT }), M(0xffffff, { map: fiveT })]);
-  five.position.set(front[21] + 4, 8.5, -(Wd[21] / 2 + 14)); scene.add(five);
+  five.position.set(FIVE.x, 8.5, FIVE.z); scene.add(five);
   // 東京タワーに似た塔（333m）：赤白の4本脚の角錐と展望台
-  const tower = new THREE.Group(); tower.position.set(front[29] - 60, 0, -(Wd[29] / 2 + 140)); scene.add(tower);
+  const tower = new THREE.Group(); tower.position.copy(TOWER); scene.add(tower);
   const tT = canvasTex(64, 512, (g, w, h) => {
     for (let i = 0; i < 16; i++) { g.fillStyle = i % 2 ? '#ffffff' : '#e8452c'; g.fillRect(0, i * h / 16, w, h / 16); }
     g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 2; for (let i = 0; i < 32; i++) { g.beginPath(); g.moveTo(0, i * 16); g.lineTo(w, i * 16 + 16); g.moveTo(w, i * 16); g.lineTo(0, i * 16 + 16); g.stroke(); }
   });
   const tM = M(0xffffff, { map: tT, roughness: 0.6 });
   for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
-    const leg = mesh(new THREE.CylinderGeometry(2, 5, 150, 6), tM);
-    const a = 0.22; leg.position.set(sx * 25, 72, sz * 25); leg.rotation.set(-sz * a, 0, sx * a); tower.add(leg);
+    const leg = mesh(new THREE.CylinderGeometry(4, 9, 160, 6), tM);
+    const a = 0.26; leg.position.set(sx * 34, 76, sz * 34); leg.rotation.set(-sz * a, 0, sx * a); tower.add(leg);
   }
-  const shaftT = mesh(new THREE.CylinderGeometry(3, 16, 200, 4, 1), tM); shaftT.position.y = 240; shaftT.rotation.y = Math.PI / 4; tower.add(shaftT);
-  const deck1 = mesh(new THREE.BoxGeometry(34, 12, 34), M(0xdfe6ee)); deck1.position.y = 150; tower.add(deck1);
-  const deck2 = mesh(new THREE.BoxGeometry(14, 8, 14), M(0xdfe6ee)); deck2.position.y = 250; tower.add(deck2);
+  const shaftT = mesh(new THREE.CylinderGeometry(5, 24, 200, 4, 1), tM); shaftT.position.y = 240; shaftT.rotation.y = Math.PI / 4; tower.add(shaftT);
+  const deck1 = mesh(new THREE.BoxGeometry(48, 16, 48), M(0xdfe6ee)); deck1.position.y = 150; tower.add(deck1);
+  const deck2 = mesh(new THREE.BoxGeometry(20, 10, 20), M(0xdfe6ee)); deck2.position.y = 250; tower.add(deck2);
   const ant = mesh(new THREE.CylinderGeometry(1, 2, 40, 6), tM); ant.position.y = 340 - 27; tower.add(ant);
 
   const upd = addDominoes(scene, 1, 36, 1);
   const out = { look: V3(), cam: V3(), dist: 1 }, dir = V3(-0.72, 0.5, 0.75).normalize(), tgt = V3();
-  const wideLook = V3(0.13, DESK + 0.02, 0), wideCam = V3().copy(wideLook).addScaledVector(dir, 0.42);
+  const wideLook = V3(0.08, DESK + 0.08, -0.1), wideCam = V3().copy(wideLook).addScaledVector(dir, 0.95);
   function update(t) {
     upd(t);
     // ピンセット：近づく → 押す → 離れる
@@ -274,13 +275,14 @@ function buildTown(stage) {
     for (const i of falling) setB(i, 1.45 * sstep(bs[i].tk, bs[i].tk + 0.6, t));
     bm.instanceMatrix.needsUpdate = true;
     // カメラ
-    focus(t, 1, dir, 3.0, out);
+    const wide = Math.max(bump(t, H[13] + 0.35, 0.45), bump(t, H[16] + 0.4, 0.5), bump(t, H[21] + 0.4, 0.5), 0.8 * bump(t, H[29] + 0.3, 0.45));
+    focus(t, 1, dir, 3.0 + 2.2 * wide, out);
     const intro = sstep(0.9, H[1], t);
     out.look.lerpVectors(wideLook, out.look, intro); out.cam.lerpVectors(wideCam, out.cam, intro);
     const dist = out.cam.distanceTo(out.look);
     cam.position.copy(out.cam); cam.lookAt(out.look);
     cam.near = dist * 0.02; cam.far = dist * 400; cam.updateProjectionMatrix();
-    scene.fog.near = dist * 3; scene.fog.far = dist * 40;
+    scene.fog.near = dist * 3; scene.fog.far = dist * 14;
     fitSun(sun, out.look, Math.max(dist, 0.05), sdir);
   }
   return { scene, cam, update, samples: t => (t < 1.5 ? 4 : 8), bloom: () => 0.12 };
@@ -313,16 +315,16 @@ function buildSky(stage) {
     const s = mesh(new THREE.ConeGeometry(rad * 0.33, ht * 0.33, 7), snow); s.position.y = ht - ht * 0.33 / 2 + 0.02; g.add(s);
     g.rotation.y = mr() * TAU; scene.add(g);
   };
-  const ex = front[37] / 1000 - 2, ez = -(Wd[37] / 2000 + 12);
+  const ex = front[37] / 1000 - Th[37] / 1000 - 9, ez = Wd[37] / 2000 + 11;
   mountain(ex, ez, 8.8, 13);
-  for (let i = 0; i < 14; i++) { const a = mr() * TAU, d = 12 + mr() * 30; mountain(ex + Math.cos(a) * d, ez - Math.abs(Math.sin(a)) * d - 4, 3 + mr() * 4, 7 + mr() * 6); }
+  for (let i = 0; i < 14; i++) { const a = mr() * TAU, d = 12 + mr() * 30; mountain(ex + Math.cos(a) * d, ez + Math.abs(Math.sin(a)) * d + 4, 3 + mr() * 4, 7 + mr() * 6); }
   // 雲（高さ 2〜6km）
   const cr = rng(12), CN = 1400;
   const cm = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 14, 8), M(0xffffff, { roughness: 1, emissive: 0xffffff, emissiveIntensity: 0.15 }), CN);
   const D = new THREE.Object3D();
   for (let i = 0; i < CN; i++) {
-    const x = -20 + cr() ** 1.4 * 520, z = (cr() - 0.5) * 2 * (40 + x * 0.6), s = 1.2 + cr() * 3.5;
-    D.position.set(x, 2.5 + cr() * 3 - (x * x + z * z) / (2 * R_E), z); D.scale.set(s * 1.8, s * 0.45, s * 1.3); D.rotation.y = cr() * TAU; D.updateMatrix(); cm.setMatrixAt(i, D.matrix);
+    const x = -20 + cr() ** 1.4 * 520, z = (cr() - 0.5) * 2 * (40 + x * 0.6), s = 0.6 + cr() * 2.2;
+    D.position.set(x, 0.7 + cr() * 0.8 - (x * x + z * z) / (2 * R_E), z); D.scale.set(s * 1.8, s * 0.45, s * 1.3); D.rotation.y = cr() * TAU; D.updateMatrix(); cm.setMatrixAt(i, D.matrix);
   }
   scene.add(cm);
   const upd = addDominoes(scene, 24, 47, 1000);
@@ -349,29 +351,36 @@ function buildSpace(stage) {
   scene.add(makeStars(3000, 4, 50000));
   const sunDir = V3(0.5, 0.6, 0.62).normalize();
   scene.add(new THREE.AmbientLight(0xffffff, 0.55)); const sl = new THREE.DirectionalLight(0xffffff, 2.2); sl.position.copy(sunDir).multiplyScalar(100); scene.add(sl);
-  const earth = makeEarth(sunDir); earth.g.scale.setScalar(R_E / 1e4); earth.g.position.set(0, -R_E / 1000, 0); earth.g.rotation.set(0.2, 2.2, 0.1); scene.add(earth.g);
+  const earth = makeEarth(sunDir); earth.g.scale.setScalar(R_E / 1e4); earth.g.position.set(0, -R_E / 1000, 0); earth.g.rotation.set(1.1, 0.6, 0.3); scene.add(earth.g);
   const moonT = canvasTex(512, 256, (g, w, h) => { g.fillStyle = '#b9b9b9'; g.fillRect(0, 0, w, h); const r = rng(8); for (let i = 0; i < 70; i++) { const x = r() * w, y = r() * h, s = 4 + r() ** 2 * 26; g.fillStyle = `rgba(90,90,95,${0.25 + r() * 0.35})`; g.beginPath(); g.arc(x, y, s, 0, TAU); g.fill(); } });
   const moon = new THREE.Mesh(new THREE.SphereGeometry(RM / 1e6, 48, 24), new THREE.MeshStandardMaterial({ map: moonT, roughness: 1 })); scene.add(moon);
+  const glowT = canvasTex(128, 128, (g, w) => { const gr = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); gr.addColorStop(0, 'rgba(255,255,230,1)'); gr.addColorStop(0.25, 'rgba(255,250,210,.5)'); gr.addColorStop(1, 'rgba(255,250,210,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, w); });
+  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowT, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); scene.add(glow);
   const upd = addDominoes(scene, 36, NMAX, 1e6, { shadow: false, minH: 1e-5 });
-  const out = { look: V3(), cam: V3(), dist: 1 }, dir = V3(-0.62, 0.5, 0.85).normalize();
-  const mLook = V3(), mCam = V3(), mdir = V3(-0.35, 0.3, 1).normalize();
+  const out = { look: V3(), cam: V3(), dist: 1 };
+  const dir1 = V3(-0.75, 0.42, 0.6).normalize(), dir2 = V3(-0.3, 0.25, 1).normalize(), dir3 = V3(-0.3, -0.06, 1).normalize();
+  const L2 = V3(), L3 = V3(), C2 = V3(), C3 = V3();
   function update(t) {
     upd(t);
     earth.u.ct.value = t * 0.02;
     // 月：当たったら +x へ転がる
     const tau = Math.max(0, t - CUT.moon), dx = 25 * tau + 18 * tau * tau, mr = RM / 1e6;
     moon.position.set(MOON_X / 1e6 + dx, mr, 0); moon.rotation.set(0, 0.4, -dx / mr);
-    focus(t, 1e6, dir, 2.6, out);
-    // 63個目が倒れ始めたら、63個目と月の全体 → 月へ寄る → 月を追う
-    const a = sstep(H[NMAX] - 0.2, H[NMAX] + 0.3, t), b = sstep(CUT.moon - 0.55, CUT.moon - 0.05, t);
-    const wideD = 1.15 * hh[NMAX] / 1e6;
-    mLook.set(lerp((front[NMAX] + MOON_X) / 2e6, moon.position.x, b), lerp(0.4 * hh[NMAX] / 1e6, mr, b), 0);
-    const md = lerp(wideD, 28 + 12 * sstep(CUT.moon, CUT.end, t), b);
-    mCam.copy(mLook).addScaledVector(V3().copy(dir).lerp(mdir, b).normalize(), md);
-    out.look.lerp(mLook, a); out.cam.lerp(mCam, a);
+    // 1) 地球と、倒れる先頭が入る引き
+    focus(t, 1e6, dir1, 2.2, out);
+    const fx = out.look.x, hS = out.dist / 2.2;
+    out.look.set(fx * 0.5, 0.3 * hS, 0);
+    out.cam.copy(out.look).addScaledVector(dir1, 0.95 * fx + 1.6 * hS + 22);
+    // 2) 63個目と月の全体
+    const h63 = hh[NMAX] / 1e6;
+    L2.set((front[NMAX] / 1e6 - 0.2 * h63 + MOON_X / 1e6) / 2, 0.32 * h63, 0); C2.copy(L2).addScaledVector(dir2, 2.1 * h63);
+    // 3) 月に寄って、転がる月を追う
+    L3.copy(moon.position); C3.copy(L3).addScaledVector(dir3, 40 + 18 * sstep(CUT.moon, CUT.end, t));
+    const a = sstep(H[NMAX] - 0.15, H[NMAX] + 0.35, t), b = sstep(CUT.moon - 0.5, CUT.moon - 0.1, t);
+    glow.position.copy(moon.position); glow.scale.setScalar(45); glow.material.opacity = 0.9 * a * (1 - b);
+    out.look.lerp(L2, a).lerp(L3, b); out.cam.lerp(C2, a).lerp(C3, b);
     cam.position.copy(out.cam); cam.lookAt(out.look);
     const dist = out.cam.distanceTo(out.look);
-    if (Math.abs(t - 18) < 0.001) console.error('DBG ' + JSON.stringify([out.look, out.cam, mLook, md, a, b, moon.position]));
     cam.near = dist * 0.005; cam.far = dist * 2000; cam.updateProjectionMatrix();
   }
   return { scene, cam, update, samples: t => (t > H[45] && t < H[NMAX] ? 16 : 8), bloom: () => 0.3 };
