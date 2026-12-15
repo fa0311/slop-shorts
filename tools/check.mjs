@@ -9,7 +9,7 @@ export function check(file, { meta = null, ui = [], errors = [], draft = false }
   const problems = [], warnings = [];
   const info = JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-show_streams', '-show_format', '-of', 'json', file], { encoding: 'utf8' }));
   const v = info.streams.find(s => s.codec_type === 'video'), a = info.streams.find(s => s.codec_type === 'audio'), dur = +info.format.duration;
-  if (dur < 10 || dur > 30) problems.push(`尺が${dur.toFixed(1)}秒（10〜30秒にする）`);
+  if (dur < 8 || dur > 60) warnings.push(`尺が${dur.toFixed(1)}秒（目安は10〜30秒。ネタが濃いまま保てるなら長くてよい）`);
   if (meta && Math.abs(dur - meta.duration) > 0.2) problems.push(`尺が meta.duration(${meta.duration}秒)と合わない: ${dur.toFixed(2)}秒`);
   if (!draft && (v.width !== 1080 || v.height !== 1920)) problems.push(`解像度が${v.width}x${v.height}（1080x1920にする）`);
   if (!a) problems.push('音がない（audio.mjs を書く）');
