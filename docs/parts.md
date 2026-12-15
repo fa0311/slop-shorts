@@ -66,7 +66,7 @@ const { ctx } = createStage2D();   // 1080x1920 の canvas
 | 部品 | 呼び方 | 説明 |
 |---|---|---|
 | 文字 | `textMask(['114', '514'], 列数, 行数)` | true/false の配列。true のマスを目立つ色にする。添字は 行×列数＋列 |
-| 画像 | `await imageGrid('../../private/dot.png', 列数, 行数)` | 各マスの色の配列。画像は `private/` に置く（リポジトリには入らない） |
+| 画像 | `await imageGrid('dot.png', 列数, 行数)` | 各マスの色の配列。ファイル名は `private/` の中の名前（`private/` はリポジトリに入らない）。ファイルがなければ null を返すので、そのときは文字の隠し絵などに切り替える |
 
 ## 字幕：`ui`（`lib/ui.js`）
 

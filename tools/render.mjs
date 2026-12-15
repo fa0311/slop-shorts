@@ -28,6 +28,7 @@ process.on('exit', release); process.on('SIGINT', () => process.exit(130)); proc
 const browser = await puppeteer.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', headless: true, args: ['--allow-file-access-from-files', '--no-sandbox', '--hide-scrollbars'] });
 const page = await browser.newPage(); await page.setViewport({ width: 1080, height: 1920, deviceScaleFactor: draft ? 0.5 : 1 });
 const errors = [];
+await page.evaluateOnNewDocument(list => { window.__private = list; }, fs.existsSync(`${ROOT}/private`) ? fs.readdirSync(`${ROOT}/private`) : []);
 page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
 await page.goto(`file://${ROOT}/lib/page.html?v=${id}${draft ? '&draft' : ''}`);
 try { await page.waitForFunction('window.ready', { timeout: 30000 }); } catch { console.error('動画を読み込めませんでした:\n' + errors.join('\n')); await browser.close(); process.exit(1); }
@@ -58,7 +59,8 @@ ff.stdin.end(); await new Promise(r => ff.on('close', r));
 const ui = await page.evaluate(f => window.report(), 0); await browser.close(); release();
 // 一覧は 0.5、1.5、2.5…秒のコマを並べる（整数の秒は字幕が跳ねる瞬間に当たりやすいので避ける）
 const cols = Math.ceil(Math.floor(meta.duration) / 2);
-execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-ss', '0.5', '-i', file, '-vf', `fps=1,scale=216:-1,tile=${cols}x2:color=0x404040`, '-frames:v', '1', `${OUT}/sheet.png`]);
+const fo = meta.fps / step;
+execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', file, '-vf', `select='not(mod(n-${Math.round(fo / 2)}\\,${fo}))',scale=216:-1,tile=${cols}x2:color=0x404040`, '-fps_mode', 'vfr', '-frames:v', '1', `${OUT}/sheet.png`]);
 const result = check(file, { meta, ui, errors, draft });
 fs.writeFileSync(`${OUT}/report.json`, JSON.stringify(result, null, 2));
 console.log(`${draft ? '下書き' : '本番'}: ${file}（${((Date.now() - t0) / 1000).toFixed(0)}秒）`);
