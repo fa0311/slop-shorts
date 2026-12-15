@@ -18,17 +18,20 @@ export default function (s) {
   const flow = e => Math.sqrt(at(sim.moved, e) / mMax);       // 動いている砂の量 0〜1
   const fill = e => at(sim.count, e) / total;                 // たまった量 0〜1
   // サーッ：高めのシャー。たまるほどこもって低くなる
-  s.noise(0, T.DUR, 1, e => 0.5 - 0.38 * fill(e), e => (0.06 + 0.16 * flow(e)) * sstep(0, 0.15, e));
+  s.noise(0, T.DUR, 1, e => 0.5 - 0.38 * fill(e), e => (0.1 + 0.25 * flow(e)) * sstep(0, 0.15, e));
   // 厚み：低いザーッ。たまるほど大きく
-  s.noise(0, T.DUR, 1, () => 0.03, e => (0.1 + 0.9 * fill(e)) * (0.15 + 0.85 * flow(e)) * 0.55);
+  s.noise(0, T.DUR, 1, () => 0.03, e => (0.1 + 0.9 * fill(e)) * (0.15 + 0.85 * flow(e)) * 0.8);
   // 星の型が消えて流れこむ：サーッ
-  s.swish(T.STAR.to, 0.35, 0.7);
+  s.swish(T.STAR.to, 0.25, 0.7);
   // 滝が増える：ポッ
-  [...new Set(T.STREAMS.map(x => x.from).filter(x => x > 0))].forEach(t => s.pop(t, 0.35));
+  T.STREAM_STARTS.forEach(t => s.pop(t, 0.35));
+  // 1000粒ごと（最初の層まで）：小さく高いチン。5音音階で上がる
+  const PENTA = [0, 2, 4, 7, 9];
+  sim.miles.forEach(([t], i) => glass(s, t, 523.25 * 2 ** ((12 * Math.floor(i / 5) + PENTA[i % 5]) / 12), 0.07, 0.6));
   // 層がそろうたびにチン。音階で上がる。最後の層（最後の1粒）は和音で長く
   sim.layers.forEach(([t, L]) => {
     if (L === T.GH / T.LAYER_ROWS) return;
-    glass(s, t, note(L - 1), 0.22);
+    glass(s, t, note(L - 1), 0.17);
   });
   const fl = note(T.GH / T.LAYER_ROWS - 1);
   s.swish(T.LAST - T.LAST_DROP, 0.25, T.LAST_DROP);

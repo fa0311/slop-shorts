@@ -193,8 +193,8 @@ function makeOutside(scene) {
   const env = new THREE.Group(); scene.add(env);
   const plat = (s, ez) => {
     const p = new THREE.Group(); p.position.z = ez; env.add(p);
-    const b = mesh(new THREE.BoxGeometry(8, 1.36, 70), M(0x9aa0a8, { roughness: 0.9 })); b.position.set(s * 7.25, -0.68, 0); b.receiveShadow = true; p.add(b);
-    const y = mesh(new THREE.BoxGeometry(0.25, 0.02, 70), M(0xf5c400), false); y.position.set(s * 4.0, 0.01, 0); p.add(y);
+    const b = mesh(new THREE.BoxGeometry(8, 1.36, 50), M(0x9aa0a8, { roughness: 0.9 })); b.position.set(s * 7.25, -0.68, 0); b.receiveShadow = true; p.add(b);
+    const y = mesh(new THREE.BoxGeometry(0.25, 0.02, 50), M(0xf5c400), false); y.position.set(s * 4.0, 0.01, 0); p.add(y);
   };
   plat(1, 0); plat(1, STATION2); plat(-1, STATION3);
   const mod = (a, b) => ((a % b) + b) % b;
@@ -213,8 +213,8 @@ function makeGrandma() {
   const hairM = M(0xf2f2f2, { roughness: 0.8 });
   const cap = mesh(new THREE.SphereGeometry(0.58, 24, 12, 0, TAU, 0, Math.PI * 0.45), hairM); cap.rotation.x = -0.35; f.head.add(cap);
   const bun = mesh(new THREE.SphereGeometry(0.24, 16, 12), hairM); bun.position.set(0, 0.42, -0.42); f.head.add(bun);
-  const cane = mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.15, 8), M(0x7a4a22)); cane.position.y = -1.4; f.armR.add(cane);
-  const hook = mesh(new THREE.TorusGeometry(0.12, 0.05, 8, 16, Math.PI), M(0x7a4a22)); hook.position.set(0.12, -0.84, 0); f.armR.add(hook);
+  const cane = mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.15, 8), M(0x7a4a22)); cane.position.y = -1.4; f.armL.add(cane);
+  const hook = mesh(new THREE.TorusGeometry(0.12, 0.05, 8, 16, Math.PI), M(0x7a4a22)); hook.position.set(-0.12, -0.84, 0); hook.rotation.y = Math.PI; f.armL.add(hook);
   f.g.scale.setScalar(0.85);
   return f;
 }
@@ -283,23 +283,23 @@ function buildWorld(stage) {
     ppl.flush(); seats.flush();
     // おばあさん
     gm.g.scale.setScalar(mode === 'C' ? 0 : 0.85);
-    gm.armR.rotation.set(-0.25, 0, 0); gm.armL.rotation.set(0, 0, 0); gm.inner.rotation.set(0.12, 0, 0);
+    gm.armL.rotation.set(-0.25, 0, 0); gm.armR.rotation.set(0, 0, 0); gm.inner.rotation.set(0.12, 0, 0);
     let gp, gy;
     if (t < T.gOut0) {
       const u = sstep(T.gWalk0, T.gWalk1, t);
-      gp = u < 0.5 ? V3(3.8, 0, 5.2).lerp(V3(0.1, 0, 4.4), u * 2) : V3(0.1, 0, 4.4).lerp(V3(-0.35, 0, 0.9), u * 2 - 1);
+      gp = u < 0.5 ? V3(3.8, 0, 5.2).lerp(V3(0.1, 0, 4.4), u * 2) : V3(0.1, 0, 4.4).lerp(V3(-0.35, 0, 0.0), u * 2 - 1);
       if (u < 0.5) gy = -Math.PI / 2 - 0.2; else gy = lerp(-Math.PI + 0.12, -Math.PI / 2, sstep(0.75, 1, u));
       gp.y = Math.abs(Math.sin(u * 14)) * 0.06 * (u > 0 && u < 1 ? 1 : 0);
       const sp = speaker(t);
-      if (sp === 'g') { gm.armL.rotation.set(-1.2, 0, 0.35 * Math.sin(TAU * 2.2 * t)); }
+      if (sp === 'g') { gm.armR.rotation.set(-1.3, 0, 0.35 * Math.sin(TAU * 2.2 * t)); }
       gy += -0.35 * sstep(T.s2 - 0.4, T.s2, t) * (1 - sstep(T.s3 + 0.6, T.s3 + 1.0, t));
     } else {
       const u = sstep(T.gOut0, T.gOut1, t);
-      gp = u < 0.5 ? V3(-0.35, 0, 0.9).lerp(V3(0, 0, 4.8), u * 2) : V3(0, 0, 4.8).lerp(V3(5.2, 0, 6.4), u * 2 - 1);
-      gy = u < 0.5 ? 0 : lerp(Math.PI / 2, -0.35, sstep(0.7, 1, u));
+      gp = u < 0.5 ? V3(-0.35, 0, 0.0).lerp(V3(0, 0, 4.8), u * 2) : V3(0, 0, 4.8).lerp(V3(5.2, 0, 6.4), u * 2 - 1);
+      gy = u < 0.5 ? 0 : lerp(Math.PI / 2, 0.5, sstep(0.7, 1, u));
       gp.y = Math.abs(Math.sin(u * 14)) * 0.06 * (u > 0 && u < 1 ? 1 : 0);
       const w = sstep(T.gWave, T.gWave + 0.25, t);
-      gm.armL.rotation.set(-2.7 * w, 0, w * 0.45 * Math.sin(TAU * 2 * t));
+      gm.armR.rotation.set(-2.7 * w, 0, w * (0.3 + 0.45 * Math.sin(TAU * 2 * t)));
     }
     gm.g.position.copy(gp); gm.g.rotation.y = gy;
     // 酔った会社員
@@ -334,19 +334,19 @@ function keyCam(keys, t, cam) {
 // [保持の開始, 保持の終わり（ここから次へ動く）, 位置, 見る点]
 const KEYS_A = [
   [0, 1.4, [4.2, 8.2, 11.5], [-0.8, 1.4, 1.0]],
-  [2.4, 6.4, [1.4, 5.2, 7.6], [-0.9, 1.9, -0.2]],
+  [2.4, 6.4, [0.2, 5.4, 9.4], [-0.1, 2.6, -0.6]],
   [7.6, 9.4, [4.4, 9.0, 11.0], [-0.3, 1.2, -1.2]],
   [11.0, 12.3, [7.0, 16.5, 17.5], [0, 0.4, -6.5]],
 ];
 const FLY_P = new THREE.CatmullRomCurve3([V3(7.0, 16.5, 17.5), V3(3.0, 9.0, -4), V3(0, 3.0, -15), V3(0, 3.0, -22.5), V3(0, 7.5, -30)]);
 const FLY_Q = new THREE.CatmullRomCurve3([V3(0, 0.4, -6.5), V3(0, 1.0, -16), V3(0, 1.8, -26), V3(0, 1.4, -36), V3(0, 0.6, -50)]);
 const KEYS_B = [
-  [T.cut1, T.cut1, [9.5, 8.5, 16], [0, 0.6, -28]],
-  [17.6, T.cut2, [9.5, 4.6, 13.5], [1.5, 1.4, -6]],
+  [T.cut1, T.cut1, [6.0, 4.6, 9.0], [0, 1.4, -22]],
+  [17.6, T.cut2, [9.0, 4.2, 13.0], [1.8, 1.6, -5]],
 ];
 const KEYS_C = [
-  [T.cut2, T.cut2, [0.8, 9.0, 11.0], [-2.3, 0.7, 2.2]],
-  [DUR, DUR, [0.2, 8.2, 9.0], [-2.4, 0.7, 1.9]],
+  [T.cut2, T.cut2, [-1.4, 10.5, 9.5], [-2.3, 0.6, 1.8]],
+  [DUR, DUR, [-1.8, 8.4, 6.6], [-2.3, 0.6, 1.8]],
 ];
 
 export default function ({ ui }) {

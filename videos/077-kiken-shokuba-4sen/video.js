@@ -179,9 +179,9 @@ function buildOffice(stage) {
     boss.armR.rotation.set(-0.1, 0, 0); boss.armL.rotation.set(-0.1, 0, 0); boss.head.rotation.set(0, 0, 0);
     boss.eyes.forEach(e => e.scale.set(1, 1, 1)); boss.mouth.scale.set(1.4, 0.5, 0.4);
     if (s1) {
-      boss.g.position.set(1.0, 0, -2.0); boss.g.rotation.y = -0.35;
+      boss.g.position.set(1.22, 0, -1.75); boss.g.rotation.y = 0;
       const tap = t < TL.TAP_END ? TL.TAPS.reduce((a, c) => a + bump(t, c + 0.1, 0.1), 0) : 0;
-      boss.armL.rotation.set(-1.35 * sstep(CUT.s1 + 0.1, TL.TAPS[0], t) - 0.25 * tap, 0, 0.7 * sstep(CUT.s1 + 0.1, TL.TAPS[0], t));
+      boss.armL.rotation.set(-1.45 * sstep(CUT.s1 + 0.1, TL.TAPS[0], t) - 0.3 * tap, 0, 0);
       boss.head.rotation.x = 0.2;
       const b = sstep(TL.BLUE[0], TL.BLUE[1], t);
       hero.eyes.forEach(e => e.scale.set(1, lerp(1, 0.4, b), 1)); hero.mouth.scale.set(lerp(1, 2.2, b), lerp(0.5, 0.25, b), 0.4);
@@ -227,11 +227,11 @@ function buildOffice(stage) {
     }
     // カメラ
     let p, look, fov = 45;
-    if (t < CUT.s1) { const k = sstep(0, CUT.s1, t); p = V3(0, 3.4, lerp(9.5, 8.6, k)); look = V3(0, 2.7, -1); }
-    else if (s1) { const k = sstep(CUT.s1, CUT.s2, t); p = V3(2.6, 3.3, 5.0).lerp(V3(0.5, 2.4, -1.4), 0.05 * k); look = V3(0.5, 2.4, -1.4); }
-    else if (s2) { p = V3(0.8, 3.7, 6.2); look = V3(0.5, 2.5, -0.5); const sh = 0.08 * Math.exp(-Math.max(0, t - TL.PILE) * 6) * (t > TL.PILE ? 1 : 0); p.x += sh * Math.sin(t * 61); p.y += sh * Math.sin(t * 73 + 1); }
+    if (t < CUT.s1) { const k = sstep(0, CUT.s1, t); p = V3(0.3, 3.3, lerp(6.4, 5.6, k)); look = V3(0, 2.2, -1); }
+    else if (s1) { const k = sstep(CUT.s1, CUT.s2, t); p = V3(3.2, 3.3, 4.4).lerp(V3(0.5, 2.4, -1.4), 0.05 * k); look = V3(0.5, 2.4, -1.4); }
+    else if (s2) { look = V3(0.5, 2.5, -0.5); p = V3(0.8, 3.7, 6.2).lerp(look, 0.06 * sstep(CUT.s2, CUT.s3, t)); const sh = 0.08 * Math.exp(-Math.max(0, t - TL.PILE) * 6) * (t > TL.PILE ? 1 : 0); p.x += sh * Math.sin(t * 61); p.y += sh * Math.sin(t * 73 + 1); }
     else if (s3) { const k = sstep(CUT.s3, CUT.s4, t); p = V3(lerp(2.6, 2.9, k), lerp(3.3, 3.0, k), lerp(4.6, 3.8, k)); look = V3(3.7, 2.1, -0.2); }
-    else if (t < CUT.end) { p = V3(1.6, 3.8, 11.0); look = V3(1.6, 3.2, -1); }
+    else if (t < CUT.end) { look = V3(1.6, 3.2, -1); p = V3(1.6, 3.8, 11.0).lerp(look, 0.05 * sstep(CUT.s4, CUT.end, t)); }
     else { const k = sstep(CUT.end, TL.DUR, t); look = V3(-1.2, 3.0, -4.5); p = V3(1.3, 3.8, 6.4).lerp(look, 0.05 * k); }
     cam.fov = fov; cam.updateProjectionMatrix();
     cam.position.copy(p); cam.lookAt(look);

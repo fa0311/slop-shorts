@@ -354,7 +354,7 @@ function buildRoom(stage) {
     else if (kind === 'carpet') set(V3(0.0, 4.3, 4.6), V3(0.75, 1.6, -0.2), 0.35);
     else if (kind === 'sushi') set(V3(0.1, 3.9, 4.4), V3(1.3, 2.3, 0.0), 0.35);
     else if (kind === 'exit') { fov = 54; set(V3(0.25, 4.6, 6.6), V3(0.35, 1.7, -1.2), 0.4); }
-    else { fov = 54; set(V3(0.25, 4.6, 6.6), V3(0.25, 1.5, -0.8), 0.6); }
+    else { fov = 60; set(V3(0.25, 4.4, 6.4), V3(0.25, 1.5, -0.8), 0.6); }
     if (cam.fov !== fov) { cam.fov = fov; cam.updateProjectionMatrix(); }
   }
 

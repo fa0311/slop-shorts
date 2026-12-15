@@ -35,7 +35,7 @@ function makePerson(o = {}) {
     const shoe = mesh(new RoundedBoxGeometry(0.3, 0.16, 0.52, 2, 0.06), shoeM); shoe.position.set(0, -0.44, 0.08); knee.add(shoe);
     return { hip, knee };
   });
-  if (!o.cap && !o.bald) { const hair = mesh(new THREE.SphereGeometry(0.575, 24, 12, 0, TAU, 0, 1.25), M(o.hair ?? 0x1b1b1b, { roughness: 0.8 })); hair.rotation.x = 0.4; hair.position.set(0, 0.03, -0.02); f.head.add(hair); }
+  if (!o.cap && !o.bald) { const hair = mesh(new THREE.SphereGeometry(0.575, 24, 12, 0, TAU, 0, 1.25), M(o.hair ?? 0x1b1b1b, { roughness: 0.8 })); hair.rotation.x = -0.35; hair.position.set(0, 0.03, -0.02); f.head.add(hair); }
   const p = Object.assign(f, { upper, legs });
   p.reset = () => {
     f.g.scale.setScalar(1); f.inner.position.set(0, 0, 0); f.inner.rotation.set(0, 0, 0); upper.rotation.set(0, 0, 0);
@@ -76,7 +76,7 @@ function makeCrowd(n, seed) {
   const armGeo = s => { const a = new THREE.CapsuleGeometry(0.13, 0.6, 4, 10); a.rotateZ(s * 0.08); return at(a, s * 0.62, 1.56, 0); };
   const bodyGeo = mergeGeometries([at(new THREE.CapsuleGeometry(0.5, 0.6, 6, 16), 0, 1.55, 0), armGeo(1), armGeo(-1)]);
   const skinGeo = mergeGeometries([at(new THREE.SphereGeometry(0.54, 20, 14), 0, 2.55, 0), at(new THREE.SphereGeometry(0.15, 10, 8), 0.65, 1.1, 0), at(new THREE.SphereGeometry(0.15, 10, 8), -0.65, 1.1, 0)]);
-  const hairG = new THREE.SphereGeometry(0.575, 20, 10, 0, TAU, 0, 1.25); hairG.rotateX(0.4);
+  const hairG = new THREE.SphereGeometry(0.575, 20, 10, 0, TAU, 0, 1.25); hairG.rotateX(-0.35);
   const hairGeo = at(hairG, 0, 2.58, -0.02);
   const eyeGeo = mergeGeometries([at(new THREE.SphereGeometry(0.075, 8, 6), 0.2, 2.62, 0.49), at(new THREE.SphereGeometry(0.075, 8, 6), -0.2, 2.62, 0.49)]);
   const legGeo = mergeGeometries([at(new THREE.CapsuleGeometry(0.17, 0.72, 4, 10), 0.22, 0.53, 0), at(new THREE.CapsuleGeometry(0.17, 0.72, 4, 10), -0.22, 0.53, 0)]);
@@ -226,9 +226,9 @@ function signTex() {
 // 「最後尾」の札を持つ人。札は頭の上で、両面に文字
 function makeSignHolder(shirt) {
   const p = makePerson({ shirt, pants: 0x2b3140 });
-  const pole = mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.6, 8), M(0x6b4a2b)); pole.position.set(0, -0.2, 0.15); p.armR.add(pole);
+  const pole = mesh(new THREE.CylinderGeometry(0.05, 0.05, 3.6, 8), M(0x6b4a2b)); pole.position.set(0.75, 1.4, 0.4); p.upper.add(pole);
   const tex = signTex();
-  const board = new THREE.Group(); board.position.set(0, 1.25, 0.15); p.armR.add(board);
+  const board = new THREE.Group(); board.position.set(0.75, 3.4, 0.4); p.upper.add(board);
   const back = mesh(new THREE.BoxGeometry(2.2, 1.1, 0.06), M(0x111111)); board.add(back);
   for (const s of [1, -1]) { const f = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 1.0), M(0xffffff, { map: tex, roughness: 0.6 })); f.position.z = s * 0.035; if (s < 0) f.rotation.y = Math.PI; board.add(f); }
   p.board = board; return p;
@@ -293,7 +293,7 @@ function buildTown(stage) {
   const paper = mesh(new THREE.BoxGeometry(0.35, 0.02, 0.5), M(0xffffff)); paper.position.set(0, -0.98, 0.1); ticket.armR.add(paper);
   const keeper = makePerson({ shirt: 0xf2f2f2, pants: 0x2b3140 }); scene.add(keeper.g);
   const apron = mesh(new THREE.BoxGeometry(0.9, 1.15, 0.08), M(0x1f3a68)); apron.position.set(0, 0.35, 0.47); keeper.upper.add(apron);
-  const band = mesh(new THREE.TorusGeometry(0.53, 0.07, 8, 24), M(0xffffff)); band.rotation.x = Math.PI / 2; band.position.y = 0.2; keeper.head.add(band);
+  const band = mesh(new THREE.TorusGeometry(0.53, 0.07, 8, 24), M(0xffffff)); band.rotation.x = Math.PI / 2; band.position.y = 0.36; band.scale.setScalar(0.92); keeper.head.add(band);
   const crowd = makeCrowd(N_CROWD, 70); scene.add(crowd.g);
   const stalls = [40, 55, 70, 85].map((x, k) => { const s = makeStall(k); s.position.set(x, 0, 51.2); scene.add(s); return s; });
   const heli = makeHeli(); scene.add(heli.g);
@@ -315,16 +315,16 @@ function buildTown(stage) {
     if (t >= CUT.tail && t < CUT.aerial) {
       // 列の後ろを追う：最後尾の 9 後ろ、横 5、高さ 5 から
       const q = path(sOf(Math.max(nAt(t), 30)).s + 1.3);
-      return [[q.x + q.tx * 9 - q.tz * 5, 5.5, q.z + q.tz * 9 + q.tx * 5], [q.x - q.tx * 2, 1.6, q.z - q.tz * 2]];
+      return [[q.x + q.tx * 10 - q.tz * 5, 4.2, q.z + q.tz * 10 + q.tx * 5], [q.x - q.tx * 2, 2.6, q.z - q.tz * 2]];
     }
     if (t < CUT.aerial) {
       const k = sstep(CUT.street, T.corner[0], t), k2 = sstep(T.corner[0], T.corner[1] + 0.3, t);
-      const p = lerpV(lerpV([-4.5, 3.6, 10.8], [-6, 10, 11.2], k), [30, 34, 36], k2), l = lerpV(lerpV([2.5, 1.5, 1.5], [7, 0.5, 2.5], k), [18, 0, 9], k2);
+      const p = lerpV(lerpV([-4.5, 3.6, 10.8], [-6, 10, 11.2], k), [30, 34, 36], k2), l = lerpV(lerpV([1.5, 2.3, 1.5], [7, 1.0, 2.5], k), [18, 0, 9], k2);
       const d = (t - T.corner[1]) * 0.25 * (t > T.corner[1]); return [[p[0] - d, p[1], p[2]], l];
     }
     if (t < CUT.front) { const k = (t - CUT.aerial) / (CUT.front - CUT.aerial); return [[lerp(-12, -6, k), lerp(62, 56, k), lerp(12, 18, k)], [lerp(62, 66, k), 0, lerp(70, 72, k)]]; }
     const k = sstep(T.shutter[0], CUT.eve, t);
-    return [lerpV([-2.6, 3.3, 11.0], [-2.4, 3.2, 10.5], k), [0.9, 1.7, 0]];
+    return [lerpV([-2.4, 2.9, 9.6], [-2.2, 2.8, 9.2], k), [0.8, 2.3, 0]];
   }
 
   function update(t) {
@@ -356,7 +356,7 @@ function buildTown(stage) {
     else {
       const k = walkIn(pp[0], [s1.x, s1.z], [0.55, 0.75], T.buyWalk[0], T.buyWalk[1], t, Math.PI);
       if (k >= 1) {
-        const turn = sstep(T.buy + 0.05, T.buy + 0.25, t); pp[0].g.rotation.y = lerp(Math.PI, 0.5 + TAU / 2 * 0 , turn);
+        const turn = sstep(T.buy + 0.05, T.buy + 0.25, t); pp[0].g.rotation.y = lerp(Math.PI, 0.5, turn);
         if (t > T.buy) {
           const tau = t - T.buy - 0.2; pp[0].g.position.y = tau > 0 ? Math.max(0, 5 * (tau % 0.45) - 11 * (tau % 0.45) ** 2) : 0;
           pp[0].armR.rotation.x = -2.6 * turn; pp[0].armL.rotation.x = -2.6 * turn; pp[0].armL.rotation.z = -0.3 * turn; pp[0].armR.rotation.z = 0.3 * turn;
@@ -377,7 +377,7 @@ function buildTown(stage) {
     else {
       const side = [s3.x + 0.2, s3.z + 0.9], k = walkIn(pp[2], [15, 11], side, T.p3[0], T.p3[1], t, s3.ry - 0.7);
       if (k >= 1) {
-        const j = sstep(T.answer[1] - 0.1, T.joinLine ?? (T.answer[1] + 0.25), t);
+        const j = sstep(T.answer[1] - 0.1, T.answer[1] + 0.25, t);
         pp[2].g.position.set(lerp(side[0], s3.x, j), 0, lerp(side[1], s3.z, j)); pp[2].g.rotation.y = lerp(s3.ry - 0.7, s3.ry, j);
         pp[2].head.rotation.z = 0.2 * (1 - j);
         if (t >= T.ask[0] && t < T.ask[1]) pp[2].armR.rotation.x = -0.8;
@@ -399,14 +399,13 @@ function buildTown(stage) {
     else {
       const sl = slotAt(path, Math.max(n + 1, 4), 0), q = path(sOf(Math.max(n, 4)).s + 1.3), k = sstep(T.sign - 0.3, T.sign, t);
       holder.g.position.set(q.x + sl.nx * 3 * (1 - k), 0, q.z + sl.nz * 3 * (1 - k)); holder.g.rotation.y = Math.atan2(-q.tx, -q.tz);
-      holder.armR.rotation.x = -2.9; holder.armR.rotation.z = 0.15;
-      holder.board.rotation.x = 2.9 - Math.PI; holder.board.rotation.y = Math.PI;
+      holder.armR.rotation.x = -0.45;
     }
     // 整理券の人：角のあたりで列に沿って歩き、腕を伸ばして渡す
     ticket.reset();
     if (t < T.ticket - 0.3 || t >= CUT.aerial) ticket.g.scale.setScalar(0);
     else {
-      const sp = sOf(Math.max(n, 30)).s - 7, q = path(sp), side = 2.4, k = sstep(T.ticket - 0.3, T.ticket, t);
+      const sp = sOf(Math.max(n, 30)).s + 2.8, q = path(sp), side = 2.0, k = sstep(T.ticket - 0.3, T.ticket, t);
       ticket.g.position.set(q.x - q.tz * (side + 3 * (1 - k)), 0, q.z + q.tx * (side + 3 * (1 - k)));
       ticket.g.rotation.y = Math.atan2(q.tz, -q.tx);
       ticket.armR.rotation.x = -1.2 - 0.3 * Math.sin(TAU * 2 * t);
@@ -531,7 +530,7 @@ function buildEve(stage) {
   const hero = makePerson({ shirt: HERO_SHIRT, cap: CAP, pants: 0x3a4a6b, shoe: 0xd7263d }); scene.add(hero.g);
   function update(t) {
     holder.reset(); holder.g.position.set(0, 0, 0); holder.g.rotation.y = Math.PI;
-    holder.armR.rotation.x = -2.9; holder.armR.rotation.z = 0.15; holder.board.rotation.x = 2.9 - Math.PI; holder.board.rotation.y = Math.PI;
+    holder.armR.rotation.x = -0.45;
     hero.reset();
     const stop = [2.6, 2.6], end = [0, 1.35];
     if (t < T.eveWalk[1]) {
@@ -547,7 +546,7 @@ function buildEve(stage) {
       hero.head.rotation.z = 0.25 * (1 - k);
     }
     const k = sstep(CUT.eve, DUR, t);
-    cam.position.set(lerp(6.5, 6.0, k), lerp(4.6, 4.4, k), lerp(11.5, 10.8, k)); cam.lookAt(-0.3, 1.6, -3);
+    cam.position.set(lerp(6.5, 6.0, k), lerp(4.6, 4.4, k), lerp(11.5, 10.8, k)); cam.lookAt(-0.3, 2.4, -3);
   }
   const anchors = { hero: () => hero.head.getWorldPosition(V3()).add(V3(0.2, 1.0, 0)) };
   return { scene, cam, update, samples: () => 8, bloom: () => 0.35, anchors };

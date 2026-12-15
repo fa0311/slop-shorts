@@ -95,7 +95,8 @@ export function spinArms(s, ts) {
 }
 
 // ============ 物理 ============
-export const P = { seed: 1, order: [0, 1, 2, 3, 4, 5, 6, 7], g: 2400, drag: 0.2, vmax: 1700 };
+// 探して決めた値（600通りから）：先頭が18回入れ替わり、黄が 18.93秒に1位、赤が 19.25秒に抜き返して 19.39秒にゴール（2位の黄と 0.06秒差）。最後の玉は 22.72秒
+export const P = { seed: 247, order: [0, 6, 2, 1, 3, 5, 4, 7], g: 2400, drag: 0.2, vmax: 1700 };
 
 export function simulate(p = P, until = 26) {
   const rand = rng(p.seed), dt = 1 / HZ, n = Math.round(until * HZ), sub = HZ / REC;

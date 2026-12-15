@@ -23,9 +23,11 @@ export function starMask() {
 export const P = { moves: 2, side: false };
 export function simulate(p = P) {
   const { GW, GH, SUB, FPS, DUR } = T, R = rng(80);
-  const g = new Uint8Array(GW * GH), mask = starMask();
+  const g = new Uint8Array(GW * GH), mask = starMask(), mvd = new Uint8Array(GW * GH);
+  const NS = T.STREAMS.length;
   const NF = Math.round(DUR * FPS) + 1, dt = 1 / (FPS * SUB);
   const frames = new Uint8Array(NF * GW * GH);
+  const land = new Float32Array(NF * NS * 3).fill(-1); // コマごと・滝ごとの [列, 幅, 落ちた所の行]
   const count = new Int32Array(NF), moved = new Float32Array(NF), full = new Int16Array(NF);
   const layers = [];          // [時刻, 層の番号]
   let total = 0, mv = 0, rowsFull = 0, fullAt = -1;
@@ -37,7 +39,7 @@ export function simulate(p = P) {
     let inStar = false; // 型が出た瞬間に型の中を落ちていた粒は、そのまま抜けて落ちる
     const solid = i => g[i] || (starOn && !inStar && mask[i]);
     // 落とす（下の段から）
-    const ltr = k & 1;
+    const ltr = k & 1; mvd.fill(0);
     for (let y = GH - 2; y >= 0; y--) {
       const row = y * GW;
       for (let q = 0; q < GW; q++) {
@@ -56,17 +58,21 @@ export function simulate(p = P) {
           }
           if (!ok) break;
         }
-        if (n) mv++;
+        if (n) { mv++; mvd[i] = 1; }
       }
     }
     // 出す（いちばん上の段）
     const cid = colorId(t);
-    const put = x => { if (x < 0 || x >= GW) return; const i = x; if (g[i] || (starOn && mask[i])) return; if (t >= T.RAIN && i === holeI) return; g[i] = cid; total++; };
-    for (const s of T.STREAMS) {
-      if (t < s.from || t >= s.to) continue;
-      const cx = Math.round(s.x(t)), x0 = cx - Math.floor(s.w / 2);
-      for (let x = x0; x < x0 + s.w; x++) if (R() < s.p) put(x);
-    }
+    const put = x => { if (x < 0 || x >= GW) return; const i = x; if (g[i] || (starOn && mask[i])) return; if (t >= T.RAIN && i === holeI) return; g[i] = cid; mvd[i] = 1; total++; };
+    T.STREAMS.forEach((s, si) => {
+      const a = T.streamAt(s, t); if (!a) return;
+      const cx = Math.round(s.x(t)), x0 = cx - Math.floor(a.w / 2);
+      for (let x = x0; x < x0 + a.w; x++) if (R() < a.p) put(x);
+      if (k % SUB === 0) {   // 落ちた所：上から見て、止まっている粒（か星の型）に当たる行
+        let y = 0; while (y < GH && !((g[y * GW + cx] && !mvd[y * GW + cx]) || (starOn && mask[y * GW + cx]))) y++;
+        land.set([s.x(t), a.w, y], (k / SUB * NS + si) * 3);
+      }
+    });
     if (t >= T.RAIN) { const p = T.RAIN_P(t); for (let x = 0; x < GW; x++) if (R() < p) put(x); }
     if (k === Math.round(T.LAST / dt)) { g[holeI] = LAST_ID; total++; }
     // そろった段の数（下から数える）
@@ -77,5 +83,8 @@ export function simulate(p = P) {
     if (fullAt < 0 && total === GW * GH - 1) fullAt = t;
     if (k % SUB === 0) save(k / SUB);
   }
-  return { frames, count, moved, full, layers, fullAt, NF };
+  // 最初の層がそろうまでは、1000粒ごとに小さく鳴らす（数字が跳ねる）
+  const miles = [];
+  for (let f = 1; f < NF; f++) { const a = Math.floor(count[f - 1] / 1000), b = Math.floor(count[f] / 1000); if (b > a && layers.length && f / FPS < layers[0][0] - 0.3) miles.push([f / FPS, b]); }
+  return { frames, count, moved, full, layers, miles, fullAt, NF, land, NS };
 }

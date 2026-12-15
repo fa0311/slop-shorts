@@ -41,21 +41,29 @@ function bite(pts, c, r, teeth = 7) {
     const u = j / m, a = aA + d * u, rr = r * (1 - 0.07 * (1 - Math.abs(Math.sin(Math.PI * u * teeth))));
     out.push(V2(c.x + rr * Math.cos(a), c.y + rr * Math.sin(a)));
   }
-  return out;
+  // 近すぎる点を除く（つぶれた三角形ができると法線が壊れて画面が黒くなる）
+  const eps = r * 0.01;
+  return out.filter((p, i) => p.distanceTo(out[(i + out.length - 1) % out.length]) > eps);
 }
 const rect = (x0, y0, x1, y1) => densify([V2(x0, y0), V2(x1, y0), V2(x1, y1), V2(x0, y1)], 400);
 const ellipse = (rx, ry, n = 160) => Array.from({ length: n }, (_, i) => V2(rx * Math.cos(TAU * i / n), ry * Math.sin(TAU * i / n)));
+// つぶれた三角形の法線（長さ0）は、描くと画面全体が黒くなるので押し出しの向きにしておく
+function fixNormals(geo) {
+  const n = geo.attributes.normal.array;
+  for (let i = 0; i < n.length; i += 3) if (!(Math.hypot(n[i], n[i + 1], n[i + 2]) > 0.5)) { n[i] = 0; n[i + 1] = 0; n[i + 2] = 1; }
+  return geo;
+}
 // 上から見た形 (x, z) を、高さ h だけ上に押し出す。mats = [上下の面, 側面]
 function topSlab(pts, h, mats, bevel = 0) {
   const shape = new THREE.Shape(pts.map(p => V2(p.x, -p.y)));
   const geo = new THREE.ExtrudeGeometry(shape, { depth: h - 2 * bevel, bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 3, curveSegments: 4 });
-  geo.translate(0, 0, bevel);
+  geo.translate(0, 0, bevel); fixNormals(geo);
   const m = new THREE.Mesh(geo, mats); m.rotation.x = -Math.PI / 2; m.castShadow = true; m.receiveShadow = true; return m;
 }
 // 正面から見た形 (x, y) を、奥へ d だけ押し出す（手前の面が z=0）
 function frontSlab(pts, d, mats) {
   const geo = new THREE.ExtrudeGeometry(new THREE.Shape(pts), { depth: d, bevelEnabled: false, curveSegments: 4 });
-  geo.translate(0, 0, -d);
+  geo.translate(0, 0, -d); fixNormals(geo);
   const m = new THREE.Mesh(geo, mats); m.castShadow = true; m.receiveShadow = true; return m;
 }
 // かじる前・かじった後の形を並べ、時刻で1つだけ見せる
@@ -127,7 +135,7 @@ function makeBittenEarth(sunDir) {
   const atmoFS = 'varying vec3 vN; varying vec3 vV; uniform vec3 sunDir; void main(){ float f=pow(1.-abs(dot(normalize(vN),normalize(vV))),2.5); float d=.25+.75*max(dot(normalize(vN),sunDir),0.); gl_FragColor=vec4(vec3(.3,.6,1.)*f*d*1.6,1.); }';
   g.add(new THREE.Mesh(new THREE.SphereGeometry(10.7, 64, 32), new THREE.ShaderMaterial({ uniforms: u, vertexShader: atmoVS, fragmentShader: atmoFS, side: THREE.BackSide, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false })));
   // 地球のかじり跡（地球の中心から見た向き dir、半径 r）
-  const BC = V3(0.84, 0.54, 0.08).normalize().multiplyScalar(10), BR = 4.6;
+  const BC = V3(0.62, 0.5, 0.5).normalize().multiplyScalar(10), BR = 6;
   function setBitten(on) {
     u.br.value = on ? BR : 0; u.bc.value.copy(BC);
     core.visible = on; core.position.copy(BC); core.scale.setScalar(BR);
@@ -163,7 +171,7 @@ function makeFriend() {
     g.fillStyle = '#555'; for (let y = 44; y < h - 20; y += 20) g.fillRect(12, y, 60 + ((y * 37) % 40), 5);
     g.fillStyle = '#222'; g.fillRect(12, h - 26, w - 24, 8);
   }), roughness: 0.9 })); bill.add(paper);
-  bill.position.set(0, -1.1, 0.1); f.armL.add(bill); bill.scale.setScalar(0);
+  bill.position.set(0, -1.25, 0.1); f.armL.add(bill); bill.scale.setScalar(0);
   f.nap = nap; f.bill = bill;
   return f;
 }
@@ -223,7 +231,7 @@ function buildIn(stage) {
   // テーブル（天板の半分を6口目でかじる）
   const table = new THREE.Group(); scene.add(table);
   const topM = [M(0xb98b5a, { roughness: 0.45 }), M(0x8a5f36, { roughness: 0.6 })];
-  const tOut = rect(-0.85, -1.35, 0.85, 1.35), TBITE = { c: V2(0.85, 0), r: 1.25 };
+  const tOut = rect(-0.85, -1.35, 0.85, 1.35), TBITE = { c: V2(0.85, 0), r: 1.05 };
   const setTable = stages(table, [topSlab(tOut, 0.12, topM), topSlab(bite(tOut, TBITE.c, TBITE.r), 0.12, topM)]);
   table.children.forEach(m => { m.position.y = 1.33; });
   const leg = mesh(new THREE.CylinderGeometry(0.1, 0.1, 1.33, 12), M(0x333333, { metalness: 0.6, roughness: 0.3 })); leg.position.set(-0.45, 0.66, 0); table.add(leg);
@@ -289,7 +297,7 @@ function buildIn(stage) {
     () => [V3(-2.1, 1.2, 1.7), 1.95],
   ];
   const T = B;
-  function update(t) {
+  let update = function (t) {
     const end = t >= TL.CUTS.at(-1)[0], open = t >= B[7] && !end;   // 壁がなくなった
     // 背景
     room.visible = t < B[7]; slab.visible = open; stars.visible = end; earth.g.visible = end;
@@ -315,7 +323,7 @@ function buildIn(stage) {
     const wk = wipeK(t);
     if (wk !== null) wipePose(friend, wk); else { friend.armR.rotation.set(-0.5, 0, 0); friend.nap.visible = true; friend.nap.scale.setScalar(0.4); }
     const billK = sstep(END.bill, END.bill + 0.3, t);
-    friend.armL.rotation.set(-0.5 - 1.0 * billK, 0, 0.25 * billK); friend.bill.scale.setScalar(billK);
+    friend.armL.rotation.set(-0.5 - 1.0 * billK, 0, 0.25 * billK); friend.bill.scale.setScalar(1.5 * billK);
 
     // 主人公の顔
     const cloud = sstep(T[1] - 0.1, T[3], t), shock = sstep(T[4], T[4] + 0.2, t);
@@ -328,20 +336,20 @@ function buildIn(stage) {
     hero.armR.rotation.set(-0.7, 0, 0);
     // 7口目のあと：ソファの残りにしがみつく
     const cling = t >= T[6] && !end ? sstep(T[6], T[6] + 0.3, t) : 0;
-    hero.g.position.set(-1.85 + 0.1 * cling, -0.07 - 0.35 * cling, -0.75 * cling);
-    hero.inner.rotation.set(0, 0, 0.35 * cling);
-    if (cling > 0) { hero.armR.rotation.set(-0.7 - 1.6 * cling, 0, 0.3 * cling); hero.armL.rotation.set(-1.25 - 1.3 * cling, 0, -0.6 * cling); }
+    hero.g.position.set(-1.85, -0.07 - 0.5 * cling, -0.2 * cling);
+    hero.inner.rotation.set(0, 0, 0.55 * cling);
+    if (cling > 0) { hero.armR.rotation.set(-0.7 + 0.5 * cling, 0, 2.5 * cling); hero.armL.rotation.set(-1.25, 0, 0.12 + 0.6 * cling); }
     if (end) hero.g.position.set(-1.85, -0.07, -0.75);
 
     // 最後：宇宙をただよう
     heroRig.position.set(0, 0, 0); heroRig.rotation.set(0, 0, 0); friendRig.position.set(0, 0, 0); friendRig.rotation.set(0, 0, 0);
+    friend.g.rotation.y = -Math.PI / 2 + (end ? 0.6 : 0);
     if (end) {
       const tau = t - END.drift0;
       heroRig.position.set(0.3, 0.2 + 0.15 * Math.sin(tau * 1.6), 0); heroRig.rotation.set(0.05 * Math.sin(tau), 0.25, -0.06 + 0.04 * Math.sin(tau * 1.2));
       const d = sstep(END.drift0, END.drift1, t);
-      friendRig.position.set(lerp(5.5, 0.2, d), 0.6 + 0.12 * Math.sin(tau * 1.9 + 1), lerp(-1.5, 0.3, d));
-      friendRig.rotation.set(0, 0.55 - 0.1 * d, 0.08 * Math.sin(tau * 1.3));
-      friend.g.position.set(1.85, 0, 0);
+      friendRig.position.set(lerp(4.5, -0.75, d), 0.5 + 0.12 * Math.sin(tau * 1.9 + 1), lerp(-1.0, 0.4, d));
+      friendRig.rotation.set(0, 0, 0.08 * Math.sin(tau * 1.3));
     }
 
     // 口
@@ -352,16 +360,18 @@ function buildIn(stage) {
     // カメラ
     if (end) {
       const z = sstep(END.drift0, TL.DUR, t);
-      cam.position.set(0.6, 3.4 - 0.2 * z, 8.6 - 0.6 * z); cam.lookAt(-0.2, 1.5, -0.2);
+      cam.position.set(0.7, 4.0 - 0.2 * z, 9.6 - 0.6 * z); cam.lookAt(0.0, 2.3, -0.2);
     } else if (open) {
-      cam.position.set(0.1, 7.0, 10.0); cam.lookAt(-0.3, 1.1, 0.4);
+      cam.position.set(0.5, 5.4, 8.8); cam.lookAt(0.3, 1.8, 0);
     } else {
-      const z = sstep(0, B[7], t), sh = 0.06 * Math.exp(-(((t - (k >= 0 ? B[k] : -9)) / 0.08) ** 2)) * (k >= 4 ? 2 : 1);
-      cam.position.set(0.1 + sh, 7.6 - 0.4 * z, 10.6 - 0.5 * z); cam.lookAt(-0.3, 1.1, 0.6);
+      // 4口目までは食卓に寄り、皿をかじる 5口目の前に引く
+      const w = sstep(BITES[4].say - 0.4, BITES[4].say + 0.3, t), z = sstep(BITES[4].say, B[7], t);
+      const sh = 0.06 * Math.exp(-(((t - (k >= 0 ? B[k] : -9)) / 0.08) ** 2)) * (k >= 4 ? 2 : 1);
+      cam.position.set(lerp(0.15, 0.1, w) + sh, lerp(6.6, 7.6, w) - 0.4 * z, lerp(8.4, 10.6, w) - 0.5 * z); cam.lookAt(lerp(0.05, -0.3, w), lerp(1.35, 1.1, w), lerp(0.2, 0.6, w));
     }
   }
   const anchors = {
-    friend: () => friend.head.getWorldPosition(V3()).add(V3(0, 0.95, 0)),
+    friend: () => friend.head.getWorldPosition(V3()).add(V3(-0.8, 0.95, 0)),
   };
   return { scene, cam, update, samples: t => (Math.abs(t - B[Math.max(0, curBite(t))]) < 0.25 ? 16 : 8), bloom: () => 0.15, anchors };
 }
@@ -410,7 +420,7 @@ function buildShop(stage) {
     sign.rotation.z = -0.32 * sstep(TL.SIGN_TILT[0], TL.SIGN_TILT[1], t) - 0.03 * Math.sin(Math.max(0, t - TL.SIGN_TILT[1]) * 9) * Math.exp(-Math.max(0, t - TL.SIGN_TILT[1]) * 3);
     jaws.set(V3(SBITE.c.x - 0.5, SBITE.c.y, 2), SBITE.r * 1.05, openAt(t, B[7]), cam);
     const z = sstep(TL.CUTS[1][0], TL.CUTS[2][0], t), sh = 0.25 * Math.exp(-(((t - B[7]) / 0.1) ** 2));
-    cam.position.set(4 + sh, 9, 46 - 2 * z); cam.lookAt(-1.3, 10.8, 0);
+    cam.position.set(3 + sh, 9, 49 - 2 * z); cam.lookAt(-1.6, 10.8, 0);
   }
   return { scene, cam, update, samples: t => (Math.abs(t - B[7]) < 0.3 ? 16 : 8), bloom: () => 0.15 };
 }
@@ -432,7 +442,7 @@ function buildCity(stage) {
   const r = rng(11), cells = [];
   for (let x = -IW + 2; x <= IW - 2; x += 3.4) for (let z = -IL + 2; z <= IL - 2; z += 3.4) {
     const park = r() < 0.08, h = park ? 0.3 : 1 + r() ** 2 * 9;
-    cells.push({ x, z, h, w: park ? 2.8 : 2.0 + r() * 0.8, park, c: park ? 0x4f9a3a : [0xe8e2d6, 0xc9d3df, 0x9fb0c4, 0xd8c3a5, 0xf0f0f0, 0xb0b8c0][Math.floor(r() * 6)] });
+    cells.push({ x, z, h, w: park ? 2.8 : 2.0 + r() * 0.8, park, c: park ? 0x4f9a3a : [0xe8e2d6, 0x8fb3d9, 0xd9775a, 0xd8c3a5, 0xf0f0f0, 0x6f8fb0, 0xe6c35c][Math.floor(r() * 7)] });
   }
   const bld = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), M(0xffffff, { roughness: 0.7 }), cells.length);
   bld.castShadow = true; bld.receiveShadow = true; scene.add(bld);
@@ -453,7 +463,7 @@ function buildCity(stage) {
     jaws.set(V3(C.c.x, 4, -C.c.y), C.r * 1.1, openAt(t, B[k]), cam);
     const seg = t < TL.CUTS[5][0] ? [TL.CUTS[3][0], TL.CUTS[4][0]] : [TL.CUTS[5][0], TL.CUTS[6][0]];
     const z = sstep(seg[0], seg[1], t), sh = 0.4 * Math.exp(-(((t - B[k]) / 0.1) ** 2));
-    cam.position.set(sh, 78 - 3 * z, 26 - z); cam.lookAt(0, 0, 1.5);
+    cam.position.set(sh, 100 - 4 * z, 30 - z); cam.lookAt(0, 0, 2.5);
   }
   return { scene, cam, update, samples: t => (Math.abs(t - B[8]) < 0.3 || Math.abs(t - B[9]) < 0.3 ? 16 : 8), bloom: () => 0.15 };
 }
@@ -470,22 +480,32 @@ function buildSpace(stage) {
     const jp = earth.BC.clone().multiplyScalar(1.03).add(V3(0, 0, 3));
     jaws.set(jp, earth.BR * 1.15, openAt(t, B[10]), cam);
     const z = sstep(TL.CUTS[7][0], TL.CUTS[8][0], t), sh = 0.3 * Math.exp(-(((t - B[10]) / 0.1) ** 2));
-    cam.position.set(1.5 + sh, 1, 56 - 3 * z); cam.lookAt(1.2, 1.5, 0);
+    cam.position.set(0.9 + sh, 1.5, 56 - 3 * z); cam.lookAt(0.9, 1.8, 0);
   }
   return { scene, cam, update, samples: t => (Math.abs(t - B[10]) < 0.3 ? 16 : 4), bloom: () => 0.3 };
 }
 
 // ============ 組み立て ============
 export default function ({ ui }) {
+
+
+
+
+
+
+
+
+
   const stage = createStage();
   const sc = { in: buildIn(stage), shop: buildShop(stage), city: buildCity(stage), space: buildSpace(stage) };
   sc.end = sc.in;
   const pickScene = t => { let s = 'in'; for (const [ts, n] of TL.CUTS) if (t >= ts) s = n; return sc[s]; };
   const sizeParts = s => { const m = s.match(/^([\d.]+)(\D+)$/); return [m[1], m[2]]; };
+  ui.el.title.style.fontSize = '80px';
   function frame(t) {
     const S = pickScene(t);
     stage.draw(S, t, FPS);
-    ui.title(t, 'もしも<b>一口ちょうだい</b>が<br>毎回2倍になったら', { from: TL.TITLE[0], to: TL.TITLE[1] });
+    ui.title(t, 'もしも<b style="font-size:94px">一口ちょうだい</b>が<br>毎回2倍になったら', { from: TL.TITLE[0], to: TL.TITLE[1] });
     ui.header(t, '一口ちょうだいが毎回2倍', { from: TL.HEADER[0], to: TL.HEADER[1] });
     // 丸札：今言われている一口の大きさ
     let n = -1; BITES.forEach((b, i) => { if (t >= b.say) n = i; });

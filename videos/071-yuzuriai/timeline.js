@@ -77,7 +77,7 @@ export function emptySeats(t) {
 }
 
 // ---- 走行（外の景色のずれ）。速さの折れ線を積分する ----
-const VK = [[0, 0], [2.4, 0], [6.4, 24], [T.cut1 - 0.6, 24], [T.stop, 0], [99, 0]];
+const VK = [[0, 0], [2.4, 0], [6.4, 24], [16.3, 24], [T.stop, 0], [99, 0]];
 export function offAt(t) {
   if (t >= T.cut2) return OFF3;
   let s = 0;

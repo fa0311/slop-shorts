@@ -154,7 +154,7 @@ function buildUnder(stage) {
   const low = mesh(new THREE.PlaneGeometry(12, 24.4), new THREE.MeshBasicMaterial({ map: canvasTex(12 * PX, Math.round(24.4 * PX), paintLower) }));
   low.position.set(0, -19.6 - 12.2, ZB); scene.add(low);
   // 地球の中心の光る玉
-  const core = mesh(new THREE.SphereGeometry(1.6, 32, 20), glowM(0xfff4b8, 1.6)); core.position.set(0, -29.2, ZB - 0.3); scene.add(core);
+  const core = mesh(new THREE.SphereGeometry(1.6, 32, 20), glowM(0xfff4b8, 1.1)); core.position.set(0, -29.2, ZB - 0.3); scene.add(core);
 
   // 床と天井の板（手前 z=1.2 まで）。頭が抜けたところに黒い穴
   const slabs = [[0, 0.7, 0xe2ddd4], [-1.8, 0.5, 0x8c9096], [-5.6, 0.4, 0x8c9096], [-7.2, 0.5, 0x6e737a], [-11.2, 0.35, 0x6e737a]];
