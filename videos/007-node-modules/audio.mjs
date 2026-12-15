@@ -20,8 +20,8 @@ export default function (s) {
   // 吸い込みの雑音：こもり 0.3→0.02、音量 0.3→0
   const len = TL.HISS.to - TL.HISS.from;
   s.noise(TL.HISS.from, len, 1, e => lerp(TL.HISS.lp0, TL.HISS.lp1, clamp(e / len)), e => lerp(TL.HISS.v0, TL.HISS.v1, clamp(e / len)));
-  // 行が出る
-  for (const [t] of TL.END_LINES) s.pop(t);
-  // 落ち
-  s.sadTrombone(TL.SAD_AT);
+  // 層の境目を通る
+  for (const t of TL.BORDER_T) s.thud(t);
+  // ブラックホールの下に敷く低い和音
+  s.pad(TL.CHORD.from, TL.CHORD.to - TL.CHORD.from, TL.CHORD.freqs, TL.CHORD.v);
 }

@@ -211,8 +211,7 @@ export default function ({ ui }) {
     ui.bubble(t, TL.BUBBLES_TEACHER, gym.anchors.teacher(), gym.cam, 1);
     ui.stamp(t, TL.STAMPS);
     ui.note(t, ...TL.NOTE);
-    ui.big(t, TL.BIG);
-    ui.fade(t, T.end); ui.fade(t, DUR, 0.15);
+    ui.fade(t, T.end); ui.fade(t, DUR, DUR - T.fadeOut);
   }
   return { frame };
 }

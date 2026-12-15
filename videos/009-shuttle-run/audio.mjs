@@ -38,6 +38,4 @@ export default function (s) {
   s.noise(0, DUR, 0.02, () => 0.05, () => 1);
   // 落ち
   s.pop(T.teacherPop);
-  s.sadTrombone(T.sad);
-  s.thud(T.tail1, 0.3); s.thud(T.tail2, 0.3);
 }

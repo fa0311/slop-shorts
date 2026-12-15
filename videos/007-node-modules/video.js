@@ -24,15 +24,15 @@ function weight(n) {
 }
 
 // ============ 端末（場面 A・B） ============
-const TERM = { x: 90, y: 450, w: 900, h: 240, r: 20, pad: 30, lh: 62 };
+const TERM = { x: 90, y: 450, w: 900, h: 270, r: 20, pad: 30, lh: 74, font: 48 };
 function drawTerminal(ctx, t) {
   rrect(ctx, TERM.x, TERM.y, TERM.w, TERM.h, TERM.r); ctx.fillStyle = '#0d1117'; ctx.fill();
   const n = TL.nAt(t);
   const lines = ['$ ' + TL.TYPE.text.slice(0, TL.typed(t))];
   if (t >= TL.DEP_LINE_AT) lines.push('+ is-number (is-odd が使う)');
   if (n >= 1) lines.push(`added ${n} packages`);
-  ctx.font = `bold 34px ${MONO}`; ctx.textBaseline = 'top'; ctx.textAlign = 'left'; ctx.fillStyle = '#3fb950';
-  lines.slice(-3).forEach((s, i) => ctx.fillText(s, TERM.x + TERM.pad, TERM.y + TERM.pad + 8 + i * TERM.lh));
+  ctx.font = `bold ${TERM.font}px ${MONO}`; ctx.textBaseline = 'top'; ctx.textAlign = 'left'; ctx.fillStyle = '#3fb950';
+  lines.slice(-3).forEach((s, i) => ctx.fillText(s, TERM.x + TERM.pad, TERM.y + TERM.pad + 4 + i * TERM.lh));
 }
 
 // ============ ノートPC：底 220×14、画面 200×140 を左端から 105度立てる ============
@@ -146,19 +146,46 @@ function drawBuilding(ctx, t) {
 }
 
 // ============ 場面 C：地球の断面 ============
-const EARTH = { x: 540, y: 900, layers: [[420, '#6b4a2e'], [380, '#d9622b'], [220, '#f2a83b'], [90, '#ffe27a']] };
+const EARTH = { x: 540, y: 900, layers: [[TL.EARTH_R, '#6b4a2e'], [380, '#d9622b'], [220, '#f2a83b'], [90, '#ffe27a']] };
 const STARS_C = (() => { const r = rng(5); return Array.from({ length: 200 }, () => [r() * W, r() * H, 1 + r() * 2]); })();
+// 地表のビル：穴からの角度（度）、幅、高さ
+const TOWERS = [[-19, 26, 40], [-11, 22, 58], [-5, 20, 32], [7, 24, 50], [14, 22, 38]];
+// 穴のふちから吹き出す粒：左右のふち、横へのずれ、周期のずれ
+const SPARKS = (() => { const r = rng(31); return Array.from({ length: TL.HOLE.sparks }, (_, i) => ({ side: i % 2 ? 1 : -1, dx: 10 + r() * 30, ph: i / TL.HOLE.sparks })); })();
 
 function drawEarth(ctx, t) {
   ctx.fillStyle = '#05070d'; ctx.fillRect(0, 0, W, H);
   for (const [x, y, r] of STARS_C) circle(ctx, x, y, r, '#fff');
   const s = 1 - clamp((t - TL.SHRINK.from) / (TL.SHRINK.to - TL.SHRINK.from));
   for (const [r, c] of EARTH.layers) circle(ctx, EARTH.x, EARTH.y, r * s, c);
-  const top = EARTH.y - EARTH.layers[0][0];
-  const py = lerp(top, EARTH.y, clamp((t - TL.SINK.from) / (TL.SINK.to - TL.SINK.from)));
-  // 軌跡（地表の上端から PC まで）
-  ctx.strokeStyle = '#fff'; ctx.lineWidth = 4;
-  ctx.beginPath(); ctx.moveTo(EARTH.x, EARTH.y - EARTH.layers[0][0] * s); ctx.lineTo(EARTH.x, py); ctx.stroke();
+  const top = EARTH.y - TL.EARTH_R * s;
+  const py = EARTH.y - (TL.EARTH_R - TL.sinkDepth(t)) * s;
+  // 層の境目を通るたび、白い輪が外へ広がって消える
+  TL.BORDER.radii.forEach((r, i) => {
+    const k = (t - TL.BORDER_T[i]) / TL.BORDER.life; if (k < 0 || k >= 1) return;
+    ctx.strokeStyle = `rgba(255,255,255,${1 - k})`; ctx.lineWidth = 8;
+    ctx.beginPath(); ctx.arc(EARTH.x, EARTH.y, (r + TL.BORDER.grow * k) * s, 0, TAU); ctx.stroke();
+  });
+  // 通った跡の黒い穴
+  const hw = TL.HOLE.w / 2 * Math.max(s, 0.3);
+  ctx.fillStyle = '#000'; ctx.fillRect(EARTH.x - hw, top, hw * 2, py - top);
+  // 地表のビル：穴へ向かって傾く
+  const tilt = TL.TILT.deg * clamp((t - TL.TILT.from) / (TL.TILT.to - TL.TILT.from)) * DEG;
+  ctx.fillStyle = '#9aa4b0';
+  for (const [deg, w, h] of TOWERS) {
+    const a = (deg - 90) * DEG, bx = EARTH.x + TL.EARTH_R * s * Math.cos(a), by = EARTH.y + TL.EARTH_R * s * Math.sin(a);
+    ctx.save(); ctx.translate(bx, by); ctx.rotate(a + Math.PI / 2 - Math.sign(deg) * tilt); ctx.scale(s, s);
+    ctx.fillRect(-w / 2, -h, w, h + 4); ctx.restore();
+  }
+  // 穴のふちから橙の粒が上へ吹き出す（0.5秒ごとに繰り返す）
+  if (t >= TL.SINK.from) {
+    for (const p of SPARKS) {
+      const k = ((t - TL.SINK.from) / TL.HOLE.sparkLife + p.ph) % 1;
+      ctx.globalAlpha = 1 - k;
+      circle(ctx, EARTH.x + p.side * (hw + p.dx * k), top - TL.HOLE.sparkRise * k * s, TL.HOLE.sparkR * Math.max(s, 0.3), TL.HOLE.sparkColor);
+    }
+    ctx.globalAlpha = 1;
+  }
   if (t >= TL.GLOW.from) {
     const r = lerp(TL.GLOW.r0, TL.GLOW.r1, clamp((t - TL.GLOW.from) / (TL.GLOW.to - TL.GLOW.from)));
     const g = ctx.createRadialGradient(EARTH.x, py, 0, EARTH.x, py, r);
@@ -169,7 +196,7 @@ function drawEarth(ctx, t) {
 }
 
 // ============ 場面 D：ブラックホール ============
-const BH = { x: 540, y: 900, r: 60, rx: 160, ry: 45, lw: 14 };
+const BH = { x: 540, y: 900, r: 60, rx: 160, ry: 45, lw: 14, rim: 3 };
 const STARS_D = (() => { const r = rng(9); return Array.from({ length: 400 }, () => [80 + r() * 1100, r() * TAU, 1 + r() * 2]); })();
 const BODIES = [{ r0: 400, a0: Math.atan2(200, 346), size: 26, color: '#9a9a9a' }, { r0: 520, a0: Math.atan2(-260, -450), size: 90, color: '#ffd23f' }];
 const RING_LEN = TAU * Math.sqrt((BH.rx ** 2 + BH.ry ** 2) / 2);
@@ -178,35 +205,24 @@ function drawRing(ctx, t) {
   ctx.strokeStyle = '#ff9a3c'; ctx.lineWidth = BH.lw; ctx.setLineDash([RING_LEN / 12 - 20, 20]);
   ctx.lineDashOffset = -RING_LEN * TL.RING_RPS * t;
   ctx.beginPath(); ctx.ellipse(BH.x, BH.y, BH.rx, BH.ry, 0, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+  // 輪の内側の白い縁
+  const d = BH.lw / 2 + BH.rim / 2;
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = BH.rim;
+  ctx.beginPath(); ctx.ellipse(BH.x, BH.y, BH.rx - d, BH.ry - d, 0, 0, TAU); ctx.stroke();
 }
 
 function drawSpace(ctx, t) {
-  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
-  if (t >= TL.SUCK.to) return;   // 16.6〜17.0秒は黒だけ
-  const k = sstep(TL.SUCK.from, TL.SUCK.to, t);
-  for (const [r0, a0, s] of STARS_D) { const r = r0 * (1 - k), a = a0 + TL.SUCK.turns * TAU * k; circle(ctx, BH.x + r * Math.cos(a), BH.y + r * Math.sin(a), s, '#fff'); }
-  const kb = sstep(TL.SUCK_BODIES.from, TL.SUCK_BODIES.to, t);
-  for (const b of BODIES) { const r = b.r0 * (1 - kb), a = b.a0 + TL.SUCK.turns * TAU * kb; circle(ctx, BH.x + r * Math.cos(a), BH.y + r * Math.sin(a), b.size * (1 - kb), b.color); }
+  ctx.fillStyle = TL.SPACE_BG; ctx.fillRect(0, 0, W, H);
+  if (t < TL.SUCK.to) {   // 15.6秒からは星が消え、ブラックホールと輪だけ
+    const k = sstep(TL.SUCK.from, TL.SUCK.to, t);
+    for (const [r0, a0, s] of STARS_D) { const r = r0 * (1 - k), a = a0 + TL.SUCK.turns * TAU * k; circle(ctx, BH.x + r * Math.cos(a), BH.y + r * Math.sin(a), s, '#fff'); }
+    const kb = sstep(TL.SUCK_BODIES.from, TL.SUCK_BODIES.to, t);
+    for (const b of BODIES) { const r = b.r0 * (1 - kb), a = b.a0 + TL.SUCK.turns * TAU * kb; circle(ctx, BH.x + r * Math.cos(a), BH.y + r * Math.sin(a), b.size * (1 - kb), b.color); }
+  }
   drawRing(ctx, t);
   circle(ctx, BH.x, BH.y, BH.r, '#000');
   // 輪の手前側（下半分）を穴の上に描き直す
   ctx.save(); ctx.beginPath(); ctx.rect(0, BH.y, W, H); ctx.clip(); drawRing(ctx, t); ctx.restore();
-}
-
-// ============ 場面 E：最後の端末 ============
-const END = { y: 760, lh: 90, font: `bold 44px ${MONO}` };
-function drawEnd(ctx, t) {
-  ctx.fillStyle = TL.END_BG; ctx.fillRect(0, 0, W, H);
-  const z = lerp(1, TL.END_ZOOM.scale, clamp((t - TL.END_ZOOM.from) / (TL.END_ZOOM.to - TL.END_ZOOM.from))), [zx, zy] = TL.END_ZOOM.center;
-  ctx.translate(zx, zy); ctx.scale(z, z); ctx.translate(-zx, -zy);
-  ctx.font = END.font; ctx.textBaseline = 'top'; ctx.textAlign = 'left';
-  const x0 = 540 - Math.max(...TL.END_LINES.map(l => ctx.measureText(l[1]).width)) / 2;
-  const shown = TL.END_LINES.filter(l => t >= l[0]);
-  shown.forEach(([, text, color], i) => { ctx.fillStyle = color; ctx.fillText(text, x0, END.y + i * END.lh); });
-  if (Math.floor((t - TL.SCENE.E) / TL.CURSOR_BLINK) % 2 === 0) {
-    const last = shown.length ? shown.length - 1 : 0, w = shown.length ? ctx.measureText(shown[last][1]).width + 12 : 0;
-    ctx.fillStyle = '#e6edf3'; ctx.fillRect(x0 + w, END.y + last * END.lh, 26, 48);
-  }
 }
 
 const COUNTER = { font: 190, w: 760 };   // 数字の既定の大きさと、数字の欄に使ってよい幅（px）
@@ -219,10 +235,10 @@ export default function ({ ui }) {
     if (t < TL.SCENE.B) drawRoom(ctx, t);
     else if (t < TL.SCENE.C) drawBuilding(ctx, t);
     else if (t < TL.SCENE.D) {
-      if (t >= TL.SHAKE.from) ctx.translate(TL.SHAKE.amp * Math.sin(TAU * TL.SHAKE.hz * (t - TL.SHAKE.from)), 0);
+      const amp = lerp(TL.SHAKE.amp0, TL.SHAKE.amp, clamp((t - TL.SHAKE.from) / (TL.SHAKE.full - TL.SHAKE.from)));
+      ctx.translate(amp * Math.sin(TAU * TL.SHAKE.hz * (t - TL.SHAKE.from)), 0);
       drawEarth(ctx, t);
-    } else if (t < TL.SCENE.E) drawSpace(ctx, t);
-    else drawEnd(ctx, t);
+    } else drawSpace(ctx, t);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
 
     // 題名の2行目が画面幅からはみ出すので、題名だけ字を小さくする
@@ -239,9 +255,8 @@ export default function ({ ui }) {
     }
     ui.stamp(t, TL.STAMPS);
     ui.note(t, ...TL.NOTE);
-    ui.big(t, TL.BIG);
     for (const at of TL.FLASHES) ui.flash(t, at);
-    ui.fade(t, TL.DUR, 0.15);
+    ui.fade(t, TL.DARK.to, TL.DARK.to - TL.DARK.from);
   }
   return { frame };
 }

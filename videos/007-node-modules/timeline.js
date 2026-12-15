@@ -1,24 +1,25 @@
 // 映像と音の両方が参照する時間割（台本 script.md の時刻をそのまま書く）
-export const FPS = 30, DUR = 21.5;
+import { clamp } from '../../lib/util.js';
+export const FPS = 30, DUR = 16.2;
 
 // 台本は題名 0〜1.7秒、常時表示 1.45秒から、数字 1.8秒から。題名が41文字あり、検査の目安（2.46秒）に足りないので
 // 題名を 2.6秒まで延ばし、常時表示と数字もそれに合わせて遅らせた（NOTES.md）
 export const TITLE = { from: 0, to: 2.6 };
-export const HEADER = { from: 2.35, to: 17.0 };
-export const COUNTER = { from: 2.6, to: 17.0, redFrom: 26, whiteFrom: 77 };
+export const HEADER = { from: 2.35, to: DUR };
+export const COUNTER = { from: 2.6, to: DUR, redFrom: 26, whiteFrom: 77 };
 
 // 場面
-export const SCENE = { A: 0, B: 6.0, C: 9.0, D: 14.2, E: 17.0 };
-export const FLASHES = [6.0, 9.0, 14.2];
+export const SCENE = { A: 0, B: 6.0, C: 9.0, D: 13.2 };
+export const FLASHES = [6.0, 9.0, 13.2];
 
 // n 個目のパッケージが入る時刻（N_T[n]、n = 1〜87）
 const nTime = n => {
   if (n <= 10) return [1.8, 2.4, 2.9, 3.3, 3.7, 4.0, 4.3, 4.6, 4.9, 5.2][n - 1];
   if (n <= 25) return 6.0 + 0.2 * (n - 11);
-  if (n <= 52) return 9.0 + 0.075 * (n - 26);
-  if (n <= 76) return 11.0 + 0.05 * (n - 53);
-  if (n <= 83) return 12.3 + 0.1 * (n - 77);
-  return [13.3, 13.6, 13.9, 14.2][n - 84];
+  if (n <= 52) return 9.0 + 0.05 * (n - 26);
+  if (n <= 76) return 10.35 + 0.04 * (n - 53);
+  if (n <= 83) return 11.4 + 0.08 * (n - 77);
+  return [12.3, 12.6, 12.9, 13.2][n - 84];
 };
 export const N_MAX = 87;
 export const N_T = [null, ...Array.from({ length: N_MAX }, (_, i) => nTime(i + 1))];
@@ -42,32 +43,43 @@ export const FLOOR_THROUGH = 5.8;
 export const BUILDING = { storey: 220, per: 0.2, firstN: 11, debrisLife: 0.6 };
 
 // 地球（場面 C）
-export const SINK = { from: 9.0, to: 11.0 };
-export const GLOW = { from: 11.0, to: 12.9, r0: 20, r1: 60 };
-export const SHRINK = { from: 13.0, to: 14.2 };
-export const SHAKE = { from: 12.9, to: 14.2, amp: 10, hz: 12 };
+// PC は地表から中心へ。最初の accel 秒だけ加速し、あとは一定の速さ。to にちょうど中心に着く
+export const SINK = { from: 9.0, to: 11.9, accel: 0.3 };
+export const EARTH_R = 420;
+// 地表から PC までの深さ（px）。0〜EARTH_R
+const SINK_V = EARTH_R / (SINK.to - SINK.from - SINK.accel / 2);
+export const sinkDepth = t => {
+  const tau = clamp(t - SINK.from, 0, SINK.to - SINK.from);
+  return tau < SINK.accel ? SINK_V * tau * tau / (2 * SINK.accel) : SINK_V * (tau - SINK.accel / 2);
+};
+// 層の境目（半径）を通るたび、白い輪が 0.4秒で 30px 外へ広がって消える
+export const BORDER = { radii: [380, 220, 90], life: 0.4, grow: 30 };
+// 境目を通る時刻（どれも加速が終わったあと）
+export const BORDER_T = BORDER.radii.map(r => SINK.from + (EARTH_R - r) / SINK_V + SINK.accel / 2);
+// PC の通った跡の黒い穴と、ふちから吹き出す橙の粒
+export const HOLE = { w: 26, sparks: 8, sparkR: 5, sparkLife: 0.5, sparkRise: 80, sparkColor: '#ff9a3c' };
+// 地表のビル：9.0〜11.9秒で穴へ向かって 20度まで傾く
+export const TILT = { from: 9.0, to: 11.9, deg: 20 };
+export const GLOW = { from: 11.9, to: 12.0, r0: 20, r1: 60 };
+export const SHRINK = { from: 12.0, to: 13.2 };
+// 揺れ：9.0秒に 4px、11.9秒に 10px（そのあとは 10px のまま）。1秒に12回
+export const SHAKE = { from: 9.0, full: 11.9, amp0: 4, amp: 10, hz: 12 };
 
 // 宇宙（場面 D）
-export const SUCK = { from: 14.2, to: 16.6, turns: 2 };
-export const SUCK_BODIES = { from: 14.6, to: 16.6 };
+export const SUCK = { from: 13.2, to: 15.6, turns: 2 };
+export const SUCK_BODIES = { from: 13.6, to: 15.6 };
 export const RING_RPS = 0.5;
-
-// 端末（場面 E）
-export const END_LINES = [[17.2, 'added 87 packages in 3s', '#3fb950'], [18.0, '6 vulnerabilities (2 high)', '#d29922'], [18.8, '$ node -e "isOdd(3)"', '#ffffff'], [19.6, 'true', '#3fb950']];
-export const CURSOR_BLINK = 0.5;
-// 台本は真っ黒の背景だが、真っ黒（#000）だと検査で「真っ黒な画面が続く」になるので、ほぼ黒の #0d1117 にした
-export const END_BG = '#0d1117';
-export const END_ZOOM = { from: 17.0, to: DUR, scale: 1.04, center: [540, 960] };
+export const SPACE_BG = '#0a0d1a';
+export const DARK = { from: 16.0, to: DUR };
 
 // 字幕
 // 「地球のほうが落下」は台本では 0.5秒だが、消えぎわのうすれで検査の目安 0.5秒に足りないので 0.6秒にした
-export const STAMPS = [[4.0, '人間1人ぶん', 0.9], [5.2, '軽自動車', 0.75], [7.2, 'クジラ1頭ぶん'], [8.8, 'ほぼスカイツリー', 0.9], [11.0, '富士山超え', 1.0], [12.2, '月超え', 0.6], [12.9, '地球超え', 0.7], [13.7, '地球のほうが落下', 0.6], [14.3, 'ブラックホール', 0.6]];
-export const NOTE = ['※実際は1,000個を超えます', 15.0, 16.4];
-export const BIG = [[19.9, DUR, '3は奇数でした', 'sad']];
+export const STAMPS = [[4.0, '人間1人ぶん', 0.9], [5.2, '軽自動車', 0.75], [7.2, 'クジラ1頭ぶん'], [8.8, 'ほぼスカイツリー', 0.9], [10.3, '富士山超え', 0.8], [11.27, '月超え', 0.6], [11.9, '地球超え', 0.6], [12.55, '地球のほうが落下', 0.6], [13.3, 'ブラックホール', 0.6]];
+export const NOTE = ['※実際は1,000個を超えます', 14.1, 15.6];
 
 // 音
 export const TAP = { from: 0.3, to: 1.3, step: 0.08, v: 0.15 };
 export const DING = { base: 220, lastN: 25, fixFrom: 13, fixHz: 440 };
-export const DRONE = { from: 9.0, to: 14.2, f0: 60, f1: 960, v0: 0.05, v1: 0.25 };
-export const HISS = { from: 14.2, to: 16.6, lp0: 0.3, lp1: 0.02, v0: 0.3, v1: 0 };
-export const SAD_AT = 19.9;
+export const DRONE = { from: 9.0, to: 13.2, f0: 60, f1: 960, v0: 0.05, v1: 0.25 };
+export const HISS = { from: 13.2, to: 15.6, lp0: 0.3, lp1: 0.02, v0: 0.3, v1: 0 };
+export const CHORD = { from: 13.2, to: 16.0, freqs: [55, 82.4], v: 0.08 };
