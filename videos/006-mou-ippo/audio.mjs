@@ -19,12 +19,21 @@ export default function (s) {
   // 全人類乗車
   s.jingle(CUT.Dquiet);
   s.pad(CUT.Dquiet, CUT.E - CUT.Dquiet, [196, 246.9, 293.7], 0.08);
-  // ドアと発車の合図
+  // ドアと発車の合図（15.4）
   s.thud(CUT.close);
   [523, 659, 784].forEach((f, i) => s.ding(CUT.close + 0.15 * i, f));
-  // モーター 18.4〜19.8
+  // モーター 16.2〜17.4（走り去る）
   const ml = CUT.gone - CUT.go;
   s.tone(CUT.go, ml, t => 110 * 4 ** clamp((t - CUT.go) / ml), t => 0.2 * (1 - clamp((t - CUT.go) / ml)));
-  // 乗り遅れた
-  s.sadTrombone(TL.BIG[0][0]);
+  // 次の駅に入ってくる 17.6〜18.8：440Hz → 110Hz、音量 0→0.15→0
+  const al = CUT.arrive - CUT.F;
+  s.tone(CUT.F, al, t => 440 / 4 ** clamp((t - CUT.F) / al), t => 0.15 * Math.sin(Math.PI * clamp((t - CUT.F) / al)));
+  // ドアが開く、降ります
+  s.thud(CUT.open);
+  s.pop(TL.BUB_TRAIN[1][0]);
+  // 噴き出す：ドーン、ざわめき、足音（1秒に10回）
+  s.boom(CUT.burst);
+  const bl = CUT.burstEnd - CUT.burst;
+  s.noise(CUT.burst, bl, 1, () => 0.15, x => lerp(0.35, 0.15, clamp(x / bl)));
+  for (let t = CUT.burst; t < CUT.burstEnd; t += 0.1) s.kick(t, 0.12);
 }

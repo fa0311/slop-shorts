@@ -148,7 +148,7 @@ function makeTrain() {
 
   // 中の乗客（最大 n=5 の 384人）
   const crowd = makeCrowd(384, 12); car.add(crowd.g);
-  return { car, cut, front, doors, faces, cracks, crowd, straps, mats: [wallM, roofM, doorM] };
+  return { car, cut, front, doors, faces, fEyes, cracks, crowd, straps, mats: [wallM, roofM, doorM] };
 }
 
 // ============ 駅（場面A・B・E） ============
@@ -164,7 +164,10 @@ function buildStation(stage) {
   const br = rng(3);
   for (let i = 0; i < 5; i++) { const h = 6 + br() * 6; const b = mesh(new THREE.PlaneGeometry(7, h), M(0xaab4c0, { roughness: 1 }), false); b.position.set(-16 + i * 8, h / 2, -12); scene.add(b); }
   // ホーム
-  const plat = mesh(new THREE.BoxGeometry(30, 0.6, 6), M(0x8a8f98, { roughness: 0.9 })); plat.position.set(0, 0.3, 4.7); scene.add(plat);
+  const platM = M(0x8a8f98, { roughness: 0.9 });
+  const plat = mesh(new THREE.BoxGeometry(30, 0.6, 6), platM); plat.position.set(0, 0.3, 4.7); scene.add(plat);
+  // 次の駅では、噴き出した人がカメラまで届くよう、ホームを手前へ延ばす（NOTES.md）
+  const platFar = mesh(new THREE.BoxGeometry(60, 0.6, 40), platM); platFar.position.set(0, 0.3, 27.7); scene.add(platFar);
   const yl = mesh(new THREE.BoxGeometry(30, 0.02, 0.2), M(0xf5c400), false); yl.position.set(0, 0.61, 2.1); scene.add(yl);
   // ホームの縁の黒いひび（n=10 から）
   const pcr = new THREE.Group(); scene.add(pcr);
@@ -172,7 +175,7 @@ function buildStation(stage) {
   for (let k = 0; k < 9; k++) { const c = new THREE.Mesh(new THREE.BoxGeometry(0.6 + pr() * 0.8, 0.015, 0.05), pcM); c.position.set((pr() - 0.5) * 9, 0.615, 1.85 + pr() * 0.7); c.rotation.y = (pr() - 0.5) * 2.2; pcr.add(c); }
   // 電光掲示板
   const boardTex = text => canvasTex(1000, 180, (g, w, h) => { g.fillStyle = '#050505'; g.fillRect(0, 0, w, h); g.fillStyle = '#ff9a1f'; g.font = 'bold 96px "Noto Sans CJK JP"'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, h / 2 + 4); });
-  const boardA = boardTex('各停　奥　まもなく発車'), boardB = boardTex('次の電車：空いてます');
+  const boardA = boardTex('各停　奥　まもなく発車'), boardB = boardTex('となりの駅');
   const board = mesh(new THREE.BoxGeometry(5, 0.9, 0.2), M(0x111111)); board.position.set(0, 5.0, 2.2); scene.add(board);
   const boardFaceM = new THREE.MeshBasicMaterial({ map: boardA });
   const boardFace = new THREE.Mesh(new THREE.PlaneGeometry(4.8, 0.8), boardFaceM); boardFace.position.set(0, 5.0, 2.31); scene.add(boardFace);
@@ -193,11 +196,23 @@ function buildStation(stage) {
   const qPhase = t => QK * qPhase0(t);
   const qq = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, qYaw, 0));
 
+  // 場面B：ドアへ押し寄せる群れ 150人（じょうご形）
+  const NQ = 150, mob = makeCrowd(NQ, 56); scene.add(mob.g);
+  const mr = rng(57), ma = Array.from({ length: NQ }, () => ({ w: mr() * 2 - 1, ph: mr(), bob: mr() }));
+  const FUN = 0.7; // じょうごのすぼまり方。台本の 1.5 では画面内の群れが細い1本に見えたので 0.7（NOTES.md）
+  const MK = 11.4 / 14.4; // 速さ（座標の速さ）を台本の行列と同じにする
+  // 落ち：ドアから噴き出す 3000人
+  const NB = 3000, burst = makeCrowd(NB, 58); scene.add(burst.g);
+  const br2 = rng(59), ba = Array.from({ length: NB }, () => {
+    const te = lerp(CUT.burst, CUT.burstLast, br2()), a = (br2() * 2 - 1) * 80 * Math.PI / 180, v = lerp(6, 14, br2());
+    return { te, dx: Math.sin(a), dz: Math.cos(a), v, q: new THREE.Quaternion().setFromEuler(new THREE.Euler(0, a, 0)) };
+  });
+  const DOOR_W = V3(0, 0.6, 1.4);
   const pushAt = t => { let v = 0; for (const tp of TL.PUSH_T) { const d = t - tp; if (d > -0.1 && d < 0.25) v = Math.max(v, d < 0 ? sstep(-0.1, 0, d) : 1 - sstep(0, 0.25, d)); } return v; };
   const camLook = V3();
 
   function update(t) {
-    const mode = t < CUT.B ? 'A' : t < CUT.E ? 'B' : 'E', n = nAt(t);
+    const mode = t < CUT.B ? 'A' : t < CUT.E ? 'B' : t < CUT.F ? 'E' : 'F', n = nAt(t);
     // 車両：ふくらみ・沈み・発光・揺れ・発車
     let inflate = 1, sink = 0, glow = 0, shake = 0, gx = 0;
     if (mode === 'B') {
@@ -208,15 +223,23 @@ function buildStation(stage) {
     } else if (mode === 'E') {
       inflate = 1.3; sink = 0.5; glow = 1.5;
       if (t > CUT.go) gx = -8 * (t - CUT.go) ** 2;
+    } else if (mode === 'F') {
+      // 次の駅：右から入ってきて止まり、降車でしぼむ（沈みも戻す。NOTES.md）
+      const u = clamp((t - CUT.F) / (CUT.arrive - CUT.F)), d = sstep(CUT.burst, CUT.deflate, t);
+      gx = 14 * (1 - u) ** 2;
+      inflate = lerp(1.3, 1, d); sink = lerp(0.5, 0, d); glow = lerp(1.5, 0, d);
     }
     T.car.position.set(gx + shake, 0.6 - sink, 0); T.car.scale.set(1, inflate, inflate);
     T.car.visible = !(mode === 'E' && t > CUT.gone);
     rails.position.y = -sink;
     for (const m of T.mats) { m.emissiveIntensity = glow * 0.35; m.color.setHex(BODY_C).lerp(GLOW_BASE, 0.45 * glow / 1.5); }
-    pcr.visible = mode !== 'A' && (mode === 'E' || n >= 10);
+    pcr.visible = mode === 'E' || (mode === 'B' && n >= 10);
+    platM.color.setHex(mode === 'F' ? 0x9a8f80 : 0x8a8f98); platFar.visible = mode === 'F';
     T.cut.visible = mode === 'A'; T.front.visible = mode !== 'A';
-    T.cracks.visible = mode === 'E' || (mode === 'B' && n >= 7);
-    const close = mode === 'E' ? sstep(CUT.close, CUT.close + 0.3, t) : 0;
+    T.cracks.visible = mode === 'E' || mode === 'F' || (mode === 'B' && n >= 7);
+    const close = mode === 'E' ? sstep(CUT.close, CUT.close + 0.3, t) : mode === 'F' ? 1 - sstep(CUT.open, CUT.open + 0.3, t) : 0;
+    const emptied = mode === 'F' ? sstep(CUT.burst, CUT.deflate, t) : 0; // 降車の進み
+    T.faces.visible = T.fEyes.visible = emptied < 0.5;
     for (const d of T.doors) d.d.position.x = d.sd * lerp(1.45, 0.5, close);
     T.straps.forEach((s, i) => { s.rotation.z = (5 * Math.PI / 180) * Math.sin(Math.PI * t + (i % 6) * 0.15); });
 
@@ -237,14 +260,16 @@ function buildStation(stage) {
       const now = arrangement(5);
       for (let i = 0; i < T.crowd.n; i++) {
         const b = now[i];
-        if (Math.abs(b.p.x) > 1.25) { T.crowd.set(i, b.p, b.q, 0); continue; }
+        // 降車では、中の人も順に消える
+        const gone = mode === 'F' && t > lerp(CUT.burst, CUT.burstLast, i / T.crowd.n);
+        if (Math.abs(b.p.x) > 1.25 || gone) { T.crowd.set(i, b.p, b.q, 0); continue; }
         P.copy(b.p); P.z = Math.min(P.z, 0.85); T.crowd.set(i, P, b.q, b.s);
       }
     }
     T.crowd.flush();
 
     // 並ぶ客
-    const cnt = mode === 'A' ? 10 : mode === 'B' ? 60 : 0, ph = qPhase(t);
+    const cnt = mode === 'A' ? 10 : 0, ph = qPhase(t);
     for (let i = 0; i < 60; i++) {
       if (i >= cnt) { queue.set(i, P, Q, 0); continue; }
       // 3列に分けて、列ごとに間隔をあける（NOTES.md）
@@ -253,16 +278,36 @@ function buildStation(stage) {
       queue.set(i, P, qq, f > 0.97 ? 0 : 1);
     }
     queue.flush();
+    // 場面B：じょうご形の群れ
+    const mph = MK * qPhase0(t);
+    for (let i = 0; i < NQ; i++) {
+      const a = ma[i];
+      if (mode !== 'B') { mob.set(i, P, Q, 0); continue; }
+      const u = frac(a.ph + mph);
+      P.set(lerp(15, 0.6, u), 0.6 + HALF + 0.06 * Math.abs(Math.sin(TAU * (t * 1.6 + a.bob))), 1.6 + (1 - u) ** FUN * (2.6 + 2.4 * a.w));
+      Q.setFromEuler(E.set(0, Math.atan2(0.6 - P.x, 1.5 - P.z), 0));
+      mob.set(i, P, Q, u > 0.97 ? 0 : 1);
+    }
+    mob.flush();
+    // 落ち：ドアから扇形に噴き出す
+    for (let i = 0; i < NB; i++) {
+      const a = ba[i], tau = t - a.te;
+      if (mode !== 'F' || tau <= 0) { burst.set(i, P, Q, 0); continue; }
+      const r = a.v * tau ** 0.7;
+      P.set(DOOR_W.x + a.dx * r, 0.6 + HALF, DOOR_W.z + a.dz * r);
+      burst.set(i, P, a.q, clamp(tau / 0.2));
+    }
+    burst.flush();
 
     // 駅員
-    const push = pushAt(t), salute = mode === 'E' ? sstep(CUT.close, CUT.close + 0.3, t) * (1 - sstep(CUT.gone, CUT.gone + 0.3, t)) : 0;
+    staff.g.visible = mode !== 'F';
+    const push = pushAt(t), salute = mode === 'E' ? sstep(CUT.close, CUT.close + 0.3, t) : 0;
     staff.inner.rotation.x = 0.2 * push;
     staff.armL.rotation.set(-0.25 - 1.3 * push, 0, -0.1);
     staff.armR.rotation.set(-0.25 - 1.3 * push - 2.4 * salute, 0, 0.1 + 0.9 * salute);
-    const look = mode === 'E' ? sstep(CUT.gone, CUT.gone + 0.4, t) : 0;
-    staff.head.rotation.set(0, 0.8 * look, 0);
+    staff.head.rotation.set(0, 0, 0);
 
-    boardFaceM.map = t >= CUT.gone ? boardB : boardA;
+    boardFaceM.map = mode === 'F' ? boardB : boardA;
 
     // カメラ
     if (mode === 'A') {
@@ -270,20 +315,23 @@ function buildStation(stage) {
       cam.fov = 44; cam.position.set(0, 3.4, 16); camLook.set(0, 2.6, 0);
       P2.subVectors(camLook, cam.position).normalize(); cam.position.addScaledVector(P2, 1.0 * k);
     } else if (mode === 'B') {
-      cam.fov = 50; cam.position.set(5, 4.5, 15); camLook.set(0, 2.4, 0);
-    } else {
+      cam.fov = 60; cam.position.set(14, 12, 19); camLook.set(4.5, 1.2, 3.2);
+    } else if (mode === 'E') {
       cam.fov = 60; cam.position.set(3, 4.2, 15); camLook.set(0, 2.6, 0);
-      const z = sstep(CUT.gone, TL.DUR, t); cam.position.lerp(camLook, 0.04 * z);
+    } else {
+      cam.fov = 60; cam.position.set(2, 10, 17); camLook.set(0, 2.0, 1.5);
+      if (t >= CUT.burst && t < CUT.shakeEnd) { const sh = 0.1 * Math.sin(TAU * 12 * t); cam.position.x += sh; camLook.x += sh; }
     }
     cam.updateProjectionMatrix(); cam.lookAt(camLook);
   }
   const anchors = {
     staff: () => staff.head.getWorldPosition(V3()).add(V3(0.6, 0.75, 0)),
     roof: () => T.car.localToWorld(V3(0, 3.5, 1.3)),
-    fixed: () => V3(0, 4.1, 1.3),
+    // 次の駅の「降ります」はドアのすぐ上（屋根の上だと電光掲示板と重なる）
+    door: () => T.car.localToWorld(V3(0, 2.5, 1.3)),
   };
   const samples = t => (t > CUT.go && t < CUT.gone ? 24 : 8);
-  const bloom = t => (t < CUT.B ? 0.2 : t < CUT.E ? 0.2 + 0.3 * sstep(N_T[8], N_T[13], t) : 0.3);
+  const bloom = t => (t < CUT.B ? 0.2 : t < CUT.E ? 0.2 + 0.3 * sstep(N_T[8], N_T[13], t) : t < CUT.burst ? 0.3 : 0.3 - 0.1 * sstep(CUT.burst, CUT.deflate, t));
   return { scene, cam, update, samples, bloom, anchors };
 }
 
@@ -294,17 +342,22 @@ function buildCity(stage) {
   lights(scene, stage, { amb: 0.6, sun: 1.3, pos: [60, 150, 80], range: 125, env: 0.3, size: 4096 });
   // 地面と道路（建物の間の 3 幅の帯）
   const roadT = canvasTex(128, 128, (g, w, h) => { g.fillStyle = '#9aa1ab'; g.fillRect(0, 0, w, h); g.fillStyle = '#3a3f47'; g.fillRect(0, 0, w, 19); g.fillRect(0, h - 19, w, 19); g.fillRect(0, 0, 19, h); g.fillRect(w - 19, 0, 19, h); }, [21, 21]);
-  const ground = mesh(new THREE.PlaneGeometry(210, 210), M(0xffffff, { map: roadT, roughness: 1 }), false); ground.rotation.x = -Math.PI / 2; scene.add(ground);
+  // 道路は x = 10k、z = 10k（ビルの間）。テクスチャのマスの縁が 10k に来るよう 5 ずらす
+  const ground = mesh(new THREE.PlaneGeometry(210, 210), M(0xffffff, { map: roadT, roughness: 1 }), false); ground.rotation.x = -Math.PI / 2; ground.position.set(5, 0, 5); scene.add(ground);
+  // 大通り2本（x=0 と z=0）は道幅を2倍
+  const roadM = M(0x3a3f47, { roughness: 1 });
+  for (const rot of [0, Math.PI / 2]) { const rd = mesh(new THREE.PlaneGeometry(6, 210), roadM, false); rd.rotation.set(-Math.PI / 2, 0, rot); rd.position.y = 0.02; scene.add(rd); }
   const outer = mesh(new THREE.PlaneGeometry(3000, 3000), M(0x6f7a68, { roughness: 1 }), false); outer.rotation.x = -Math.PI / 2; outer.position.y = -0.05; scene.add(outer);
-  // ビル（8方向の行列が通る筋は空ける）
+  // ビル（道路の格子のマスの中。大通りに面したものは少し外へずらす）
   const facade = canvasTex(64, 128, (g, w, h) => { g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h); g.fillStyle = '#5d6673'; for (let y = 0; y < 8; y++) for (let x = 0; x < 4; x++) g.fillRect(6 + x * 14, 6 + y * 15, 9, 9); }, [1, 2]);
   const winMask = canvasTex(64, 128, (g, w, h) => { g.fillStyle = '#000000'; g.fillRect(0, 0, w, h); g.fillStyle = '#ffffff'; for (let y = 0; y < 8; y++) for (let x = 0; x < 4; x++) g.fillRect(6 + x * 14, 6 + y * 15, 9, 9); }, [1, 2]);
   const r = rng(17), bs = [];
-  for (let ix = -10; ix <= 10; ix++) for (let iz = -10; iz <= 10; iz++) {
-    if (ix === 0 || iz === 0 || Math.abs(ix) === Math.abs(iz)) continue;
-    bs.push({ x: ix * 10, z: iz * 10, h: 4 + r() * 16, d: Math.hypot(ix, iz) * 10 });
+  const cellC = k => k * 10 + 5 + (k === 0 ? 0.5 : k === -1 ? -0.5 : 0);
+  for (let ix = -10; ix < 10; ix++) for (let iz = -10; iz < 10; iz++) {
+    const x = cellC(ix), z = cellC(iz);
+    bs.push({ x, z, h: 4 + r() * 16, d: Math.hypot(x, z) });
   }
-  const geo = new THREE.BoxGeometry(6, 1, 6); geo.translate(0, 0.5, 0);
+  const geo = new THREE.BoxGeometry(5, 1, 5); geo.translate(0, 0.5, 0);
   const lit = new THREE.InstancedMesh(geo, M(0x8d99a8, { map: facade, emissive: 0xffd98a, emissiveMap: winMask, emissiveIntensity: 1.2, roughness: 0.8 }), bs.length);
   const dark = new THREE.InstancedMesh(geo, M(0x3a4250, { roughness: 0.9 }), bs.length);
   for (const m of [lit, dark]) { m.castShadow = m.receiveShadow = true; m.frustumCulled = false; scene.add(m); }
@@ -313,11 +366,14 @@ function buildCity(stage) {
   const plat = mesh(new THREE.BoxGeometry(8, 0.6, 2.4), M(0x8a8f98)); plat.position.set(0, 0.3, 1.6); scene.add(plat);
   const carM = new THREE.MeshStandardMaterial({ color: ORANGE, emissive: ORANGE, emissiveIntensity: 2.0 });
   const car = mesh(new THREE.BoxGeometry(6, 1.5, 1.5), carM); car.position.set(0, 0.75, -0.9); scene.add(car);
-  // 街の行列 3000人（2.5倍）
+  // 街の人 3000人（2.5倍）。横道 → 大通り → 駅の L字の道のりを歩く
   const NP = 3000, crowd = makeCrowd(NP, 99); scene.add(crowd.g);
-  const pr = rng(123), pa = Array.from({ length: NP }, (_, i) => ({ dir: i % 8, lat: (pr() - 0.5) * 3, ph: pr() }));
-  const dirs = Array.from({ length: 8 }, (_, k) => { const a = k * Math.PI / 4; return { x: Math.cos(a), z: Math.sin(a), q: new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.atan2(-Math.cos(a), -Math.sin(a)), 0)) }; });
-  const base = V3(0, 120, 90);
+  const pr = rng(123), pa = Array.from({ length: NP }, (_, i) => {
+    const j = Math.floor(pr() * 21) - 10, side = pr() < 0.5 ? -1 : 1, ph = pr(), lat = pr() * 2 - 1, swap = i % 2 === 1;
+    const L1 = 100, L2 = Math.abs(j) * 10;
+    return { j, side, ph, lat, swap, L1, L: L1 + L2 };
+  });
+  const base = V3(0, 70, 60);
   function update(t) {
     const n = nAt(t), R = n >= 15 ? 12 * (n - 14) : 0;
     bs.forEach((b, i) => {
@@ -328,9 +384,16 @@ function buildCity(stage) {
     });
     lit.instanceMatrix.needsUpdate = dark.instanceMatrix.needsUpdate = true;
     for (let i = 0; i < NP; i++) {
-      const a = pa[i], d = dirs[a.dir], f = frac(t * 0.5 + a.ph), rr = lerp(110, 6, f);
-      P.set(d.x * rr - d.z * a.lat, 2.5 * HALF + 0.15 * Math.abs(Math.sin(TAU * (t * 1.6 + i * 0.37))), d.z * rr + d.x * a.lat);
-      crowd.set(i, P, d.q, 2.5);
+      const a = pa[i], dist = frac(a.ph + 0.25 * t) * a.L;
+      let x, z, dx, dz, lat;
+      if (dist < a.L1) { x = a.side * (100 - dist); z = a.j * 10; dx = -a.side; dz = 0; lat = 1.2 * a.lat; } // 横道
+      else { x = 0; const rz = a.j * 10, k = dist - a.L1; z = rz - Math.sign(rz) * k; dx = 0; dz = -Math.sign(rz); lat = 2.4 * a.lat; } // 大通り
+      // 横に ±lat（進む向きと直角）
+      x += -dz * lat; z += dx * lat;
+      if (a.swap) { [x, z] = [z, x]; [dx, dz] = [dz, dx]; }
+      P.set(x, 2.5 * HALF + 0.15 * Math.abs(Math.sin(TAU * (t * 1.6 + i * 0.37))), z);
+      Q.setFromEuler(E.set(0, Math.atan2(dx, dz), 0));
+      crowd.set(i, P, Q, a.L - dist < 4 ? 0 : 2.5); // 駅に着いたら消える
     }
     crowd.flush();
     cam.position.copy(base).multiplyScalar(1 + 0.1 * sstep(CUT.C, CUT.D, t)); cam.lookAt(0, 0, 0);
@@ -350,18 +413,19 @@ function buildEarth(stage) {
   scene.add(new THREE.AmbientLight(0xffffff, 0.25));
   const earth = makeEarth(sunDir); scene.add(earth.g);
   const dot = new THREE.Mesh(new THREE.SphereGeometry(0.4, 24, 16), new THREE.MeshBasicMaterial({ color: new THREE.Color(ORANGE).multiplyScalar(1.6) })); dot.position.copy(jp).multiplyScalar(10.05); scene.add(dot);
-  const r = rng(61), srcs = [];
-  while (srcs.length < 16) { const u = r() * 2 - 1, a = r() * TAU, s = Math.sqrt(1 - u * u), v = V3(s * Math.cos(a), u, s * Math.sin(a)); if (v.dot(jp) < 0.85) srcs.push(v); }
+  const r = rng(61), e1 = side.clone(), e2 = V3().crossVectors(jp, e1).normalize();
   const NP = 800, parts = new THREE.InstancedMesh(new THREE.SphereGeometry(0.08, 8, 6), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffe9a8).multiplyScalar(2.5) }), NP);
   parts.frustumCulled = false; scene.add(parts);
-  const pp = Array.from({ length: NP }, (_, i) => ({ arc: i % 16, ph: Math.floor(i / 16) / 50 + r() * 0.01 }));
+  // 日本を中心にした渦巻き：角距離 θ が縮むほど方位 φ が回り込む
+  // φ0 は「腕」の向き − 2.5×θ0 にして、粒が5本の渦の腕に並ぶようにする（NOTES.md）
+  const pp = Array.from({ length: NP }, (_, i) => { const th0 = lerp(0.3, 3.0, r()); return { th0, phi0: (i % 5) * TAU / 5 - 2.5 * th0 + (r() - 0.5) * 0.35, ph: r() }; });
   const M4 = new THREE.Matrix4(), S = V3();
   function update(t) {
     earth.u.ct.value = t * 0.02;
     const fade = 1 - sstep(CUT.Dquiet, CUT.flowOff, t);
     pp.forEach((p, i) => {
-      const a = srcs[p.arc], w = Math.acos(clamp(a.dot(jp), -1, 1)), f = frac(t * 0.35 + p.ph);
-      P.copy(a).multiplyScalar(Math.sin((1 - f) * w)).addScaledVector(jp, Math.sin(f * w)).divideScalar(Math.sin(w)).multiplyScalar(10.15);
+      const th = p.th0 * (1 - frac(p.ph + 0.5 * (t - CUT.D))), phi = p.phi0 + 2.5 * (p.th0 - th);
+      P.copy(jp).multiplyScalar(Math.cos(th)).addScaledVector(e1, Math.sin(th) * Math.cos(phi)).addScaledVector(e2, Math.sin(th) * Math.sin(phi)).multiplyScalar(10.15);
       M4.compose(P, Q.identity(), S.setScalar(fade)); parts.setMatrixAt(i, M4);
     });
     parts.instanceMatrix.needsUpdate = true;
@@ -389,14 +453,14 @@ export default function ({ ui }) {
     }
     if (sc === station) {
       ui.bubble(t, TL.BUB_STAFF, station.anchors.staff(), station.cam, 0);
-      ui.bubble(t, TL.BUB_TRAIN, station.anchors.roof(), station.cam, 1);
-      ui.bubble(t, TL.BUB_FIXED, station.anchors.fixed(), station.cam, 1);
+      ui.bubble(t, [TL.BUB_TRAIN[0]], station.anchors.roof(), station.cam, 1);
+      ui.bubble(t, [TL.BUB_TRAIN[1]], station.anchors.door(), station.cam, 1);
     }
     ui.stamp(t, TL.STAMPS);
     ui.note(t, TL.NOTE.text, TL.NOTE.from, TL.NOTE.to);
     ui.big(t, TL.BIG);
     ui.flash(t, CUT.B); ui.flash(t, CUT.C); ui.flash(t, CUT.D);
-    ui.fade(t, CUT.E); ui.fade(t, TL.DUR, 0.15);
+    for (const [at, half] of TL.FADES) ui.fade(t, at, half);
   }
   return { frame };
 }
