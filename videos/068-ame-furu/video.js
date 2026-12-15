@@ -41,17 +41,17 @@ function makeUmbrella(color) {
 // ============ 雲（顔つき） ============
 function makeCloud() {
   const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
-  const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, emissive: 0xffffff, emissiveIntensity: 0.25 });
+  const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, emissive: 0xffffff, emissiveIntensity: 0.0 });
   const puffs = [[-2.5, -0.2, -0.2, 1.25], [-1.2, 0.45, -0.3, 1.6], [0.4, 0.65, -0.4, 1.75], [1.9, 0.3, -0.3, 1.45], [3.0, -0.25, -0.3, 1.05], [-0.6, -0.45, 0.4, 1.35], [0.9, -0.4, 0.4, 1.3]];
   for (const [x, y, z, r] of puffs) { const s = mesh(new THREE.SphereGeometry(r, 32, 20), mat, false); s.position.set(x, y, z); s.scale.y = 0.85; body.add(s); }
   // 顔は z = 1.62 の面に貼る
   const FZ = 1.62, black = new THREE.MeshBasicMaterial({ color: 0x1b1b1b });
-  const eyes = [-0.6, 0.6].map(x => { const e = new THREE.Mesh(new THREE.SphereGeometry(0.17, 16, 12), black); e.position.set(x, 0, FZ); e.scale.z = 0.5; g.add(e); return e; });
-  const brows = [-0.6, 0.6].map(x => { const b = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.11, 0.08), black); b.position.set(x, 0.45, FZ); g.add(b); return b; });
-  const arc = new THREE.TorusGeometry(0.38, 0.065, 8, 24, PI);
+  const eyes = [-0.6, 0.6].map(x => { const e = new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 12), black); e.position.set(x, 0, FZ); e.scale.z = 0.5; g.add(e); return e; });
+  const brows = [-0.6, 0.6].map(x => { const b = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.14, 0.08), black); b.position.set(x, 0.45, FZ); g.add(b); return b; });
+  const arc = new THREE.TorusGeometry(0.5, 0.09, 8, 24, PI);
   const smile = new THREE.Mesh(arc, black); smile.rotation.z = PI; smile.position.set(0, -0.2, FZ); g.add(smile);
   const frown = new THREE.Mesh(arc, black); frown.position.set(0, -0.62, FZ); g.add(frown);
-  const flat = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.12, 0.08), black); flat.position.set(0, -0.45, FZ); g.add(flat);
+  const flat = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.15, 0.08), black); flat.position.set(0, -0.45, FZ); g.add(flat);
   const oh = new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 12), black); oh.position.set(0, -0.5, FZ); oh.scale.set(1, 1.3, 0.4); g.add(oh);
   const cheekM = new THREE.MeshBasicMaterial({ color: 0xff9aa2, transparent: true, opacity: 0.7 });
   const cheeks = [-1.15, 1.15].map(x => { const c = new THREE.Mesh(new THREE.CircleGeometry(0.2, 16), cheekM); c.position.set(x, -0.3, FZ - 0.02); g.add(c); return c; });
@@ -62,12 +62,12 @@ function makeCloud() {
 }
 // 表情：neutral / grin / watch / surprise / mutt / komaru
 function setMood(c, mood, t) {
-  const show = (m, on, s = 1) => m.scale.setScalar(on ? s : 0);
+  const show = (m, on, s = 1) => { m.visible = on; m.scale.setScalar(s); };
   show(c.smile, mood === 'grin' || mood === 'neutral', mood === 'grin' ? 1.25 : 0.7);
   c.smile.rotation.z = PI + (mood === 'grin' ? 0.18 : 0);
   show(c.frown, mood === 'komaru', 0.8);
   show(c.flat, mood === 'mutt' || mood === 'watch');
-  c.oh.scale.set(mood === 'surprise' ? 1 : 0, mood === 'surprise' ? 1.3 : 0, 0.4);
+  c.oh.visible = mood === 'surprise';
   // 目：にやり＝細く、見る＝下を見る、驚き＝大きく
   const look = mood === 'watch' ? -0.2 : -0.08;
   c.eyes.forEach((e, i) => {
@@ -78,10 +78,10 @@ function setMood(c, mood, t) {
   });
   // 眉：むっ＝内側が下がる、こまる＝外側が下がる
   const bk = mood === 'mutt' ? 1 : mood === 'komaru' ? -1 : 0;
-  c.brows.forEach((b, i) => { b.scale.setScalar(bk ? 1 : 0); b.rotation.z = (i ? 1 : -1) * 0.45 * bk; });
-  c.sweat.scale.set(mood === 'komaru' ? 0.8 : 0, mood === 'komaru' ? 1.3 : 0, 0.6);
+  c.brows.forEach((b, i) => { b.visible = !!bk; b.rotation.z = (i ? 1 : -1) * 0.45 * bk; });
+  c.sweat.visible = mood === 'komaru';
   c.sweat.position.y = 0.5 - (mood === 'komaru' ? 0.3 * ((t * 0.8) % 1) : 0);
-  c.cheeks.forEach(ch => ch.scale.setScalar(mood === 'mutt' ? 1.4 : mood === 'grin' ? 1 : 0));
+  c.cheeks.forEach(ch => { ch.visible = mood === 'mutt' || mood === 'grin'; ch.scale.setScalar(mood === 'mutt' ? 1.4 : 1); });
 }
 function moodAt(t) {
   const d = dayAt(t).n;
@@ -180,7 +180,7 @@ function buildSnow(scene) {
 
 // ============ 場面 ============
 const SHIRT = 0x2f7df6, SHIRT_WET = 0x1a4590, SKIN = 0xffd9b3, PANTS = 0x2b3140;
-const SKY = { sun: new THREE.Color(0x6cc0ff), rain: new THREE.Color(0x7d8898), hot: new THREE.Color(0xffc35a), snow: new THREE.Color(0xb4c2d2) };
+const SKY = { sun: new THREE.Color(0x3d9cf5), rain: new THREE.Color(0x7d8898), hot: new THREE.Color(0xffc35a), snow: new THREE.Color(0xb4c2d2) };
 const rainK = t => { let k = 0; for (const [a, b] of RAIN) k = Math.max(k, sstep(a - 0.2, a + 0.3, t) * (1 - sstep(b - 0.3, b, t))); return k; };
 
 function buildMain(stage) {
@@ -225,14 +225,14 @@ function buildMain(stage) {
   const drops = Array.from({ length: 10 }, () => { const d = new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 8), dropM); scene.add(d); return d; });
 
   const updRain = buildRain(scene, 1600, 3, 0xe4eef8, 0.55, 15);
-  const updMiniRain = buildRain(scene, 90, 5, 0xbfe0ff, 0.35, 9);
+  const updMiniRain = buildRain(scene, 260, 5, 0x4aa8ff, 0.4, 9);
   const updSnow = buildSnow(scene);
 
   const tmp = V3(), q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(), e0 = new THREE.Euler();
   // 傘の置き方（体の中の位置と向き）
   const P = {
     stand: { p: [1.65, U_LEN + 0.1, -1.05], r: [PI, 0.4, 0.06], world: true },
-    arm: { p: [-0.62, 1.55, 0.2], r: [0.15, 0, PI / 2 + 0.22] },
+    arm: { p: [-0.62, 1.6, 0.1], dir: [-0.75, -0.4, 0.55] },
     hand: { p: [0.78, 1.0, 0.2], r: [PI, 0, 0.12] },
     back: { p: [0.15, 0.95, -0.62], r: [0, 0, -0.38] },
     up: { p: [0.6, 1.45, 0.67], r: [0, 0, 0] },
@@ -244,7 +244,7 @@ function buildMain(stage) {
     umb.g.quaternion.copy(A.q).slerp(B.q, k);
   }
   function toLocal(s) {
-    const p = V3(...s.p), q = new THREE.Quaternion().setFromEuler(e0.set(...s.r));
+    const p = V3(...s.p), q = s.dir ? new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), V3(...s.dir).normalize()) : new THREE.Quaternion().setFromEuler(e0.set(...s.r));
     if (s.world) { f.inner.updateWorldMatrix(true, false); f.inner.worldToLocal(p); q.premultiply(q0.copy(f.inner.getWorldQuaternion(q1)).invert()); }
     return { p, q };
   }
@@ -254,7 +254,7 @@ function buildMain(stage) {
     const day = dayAt(t), d = day.n, tau = t - day.start, nextStart = (DAYS[d] || { start: DUR }).start;
     // 歩く：戸口の中 z=-1.9 から z1 まで
     const wk = clamp((t - day.walk) / day.len, 0, 1), moving = wk > 0 && wk < 1;
-    const z = lerp(-1.9, day.z1, sstep(0, 1, wk) * 0.3 + wk * 0.7), dist = (z + 1.9);
+    const z0 = day.z0 ?? -1.9, z = lerp(z0, day.z1, sstep(0, 1, wk) * 0.3 + wk * 0.7), dist = (z - z0);
     f.g.position.set(0, 0, z); f.g.rotation.y = 0;
     const sw = moving ? 0.65 * Math.sin(dist * 2.6) : 0;
     legs[0].rotation.x = -sw; legs[1].rotation.x = sw;
@@ -270,10 +270,11 @@ function buildMain(stage) {
     sunL.color.setHex(hot > 0.5 ? 0xffd9a0 : 0xfff2dd);
     const sunVis = 1 - Math.max(rk, snowy);
     if (d === 6) { sunBall.position.set(0, 6.6, -9); sunBall.scale.setScalar(lerp(1.2, 2.6, hot) * (1 + 0.04 * Math.sin(t * 6))); }
-    else { sunBall.position.set(3.6, 7.6, -9); sunBall.scale.setScalar(1.0 * sunVis); }
+    else { sunBall.position.set(3.6, 7.6, -9); sunBall.scale.setScalar(1.0); }
+    sunBall.visible = sunVis > 0.5;
     cloud.g.visible = d !== 6;
     cloud.mat.color.setHex(0xffffff).lerp(new THREE.Color(0x7f8896), Math.max(rk, snowy * 0.5));
-    cloud.mat.emissiveIntensity = lerp(0.25, 0.05, rk);
+    cloud.mat.emissiveIntensity = 0;
     cloud.g.position.set(0.05 * Math.sin(t * 0.9), 5.6 + 0.08 * Math.sin(t * 1.7), -6);
     cloud.g.rotation.z = 0.03 * Math.sin(t * 1.3);
     setMood(cloud, moodAt(t), t);
@@ -297,11 +298,11 @@ function buildMain(stage) {
 
     // 電球
     const bk = d === 5 ? clamp((t - T.bulb) / 0.12, 0, 1) * (1 + 0.4 * Math.exp(-(t - T.bulb) * 10)) * (1 - sstep(T.walk5 - 0.15, T.walk5, t)) : 0;
-    bulb.scale.setScalar(t >= T.bulb ? bk : 0);
+    bulb.visible = t >= T.bulb && bk > 0.001; bulb.scale.setScalar(Math.max(bk, 0.001));
 
     // 傘
     umb.g.visible = d !== 6;
-    mini.scale.setScalar(0);
+    mini.visible = false;
     let open = 0;
     if (day.umb === 'stand' || day.umb === 'none') placeUmb(P.stand, P.stand, 0);
     else if (day.umb === 'arm') { placeUmb(P.arm, P.arm, 0); f.armL.rotation.set(0.1, 0, -0.25); }
@@ -313,7 +314,7 @@ function buildMain(stage) {
         f.armR.rotation.set(lerp(0.6, -0.9, sstep(T.open5, T.open5 + 0.2, t)), 0, 0);
       }
       const mk = clamp((t - T.mini) / 0.25, 0, 1);
-      mini.scale.setScalar(mk * (1 + 0.3 * Math.exp(-(t - T.mini) * 8)) * (t >= T.mini ? 1 : 0));
+      mini.visible = t >= T.mini && mk > 0; if (mini.visible) mini.scale.setScalar(Math.max(0.001, mk * (1 + 0.3 * Math.exp(-(t - T.mini) * 8))));
     }
     canopyScale(open, umb.can.scale);
 
@@ -354,11 +355,10 @@ function buildMain(stage) {
 
     // カメラ：日ごとに少しずつ寄る
     const push = sstep(day.start, nextStart, t);
-    scene.updateMatrixWorld(true); { const bad = []; scene.traverse(o => { if (o.matrixWorld.elements.some(v => !isFinite(v))) bad.push(o.type + ':' + (o.geometry?.type || '')); if (o.isInstancedMesh && o.instanceMatrix.array.some(v => !isFinite(v))) bad.push('inst:' + o.geometry.type); if (o.isLineSegments && o.geometry.attributes.position.array.some(v => !isFinite(v))) bad.push('line'); }); if (bad.length) throw new Error('NAN ' + t + ' ' + bad.slice(0, 5).join(',')); }
-    cam.position.set(0, 2.6, 11.6 - 0.6 * push); cam.lookAt(0, 2.1 + 0.05 * push, 1.5);
+    cam.position.set(0, 2.4, 9.4 - 0.5 * push); cam.lookAt(0, 2.5, 1.0);
   }
   const samples = t => (t > T.flip6 - 0.2 && t < T.d7 ? 16 : 8);
-  const bloom = t => (dayAt(t).n === 6 ? 0.55 : t > T.bulb && t < T.walk5 ? 0.45 : 0.22);
+  const bloom = t => (dayAt(t).n === 6 ? 0.45 : t > T.bulb && t < T.walk5 ? 0.35 : 0.12);
   return { scene, cam, update, samples, bloom };
 }
 

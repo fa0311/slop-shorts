@@ -14,7 +14,7 @@ const TOP = 1.35;                         // 袋詰め台の天板の高さ
 const HERO = V3(0, 0, -0.75);
 const BASKET = V3(0.95, TOP, 0.72);
 const CLOTH = V3(-0.55, TOP, 0.12);
-const KID_X = 2.0;
+const KID_X = -1.25;
 const BAG = { w: 0.64, h: 0.62, ear: 0.26, d: 0.36 };
 const SANS = '"Noto Sans CJK JP", sans-serif';
 const box = (w, h, d, mat, sh = true) => mesh(new THREE.BoxGeometry(w, h, d), mat, sh);
@@ -132,7 +132,7 @@ function aim(fig, arm, target) {
 }
 
 // ============ かごと商品（牛乳、ねぎ、卵のパック、アイス） ============
-function buildBasket(scene, pos, s = 1, withIce = true) {
+function buildBasket(scene, pos, s = 1, withIce = true, full = true) {
   const g = new THREE.Group(); g.position.copy(pos); g.scale.setScalar(s); scene.add(g);
   const red = M(0xe5484d, { roughness: 0.5 });
   const bw = 0.9, bh = 0.38, bd = 0.6;
@@ -141,6 +141,7 @@ function buildBasket(scene, pos, s = 1, withIce = true) {
   wall(bw, 0.03, 0, bd / 2, -0.12); wall(bw, 0.03, 0, -bd / 2, 0.12);
   for (const sx of [-1, 1]) { const m = box(0.03, bh, bd, red); m.position.set(sx * bw / 2, bh / 2, 0); m.rotation.z = -sx * 0.12; g.add(m); }
   const rim = box(bw + 0.06, 0.03, 0.04, M(0xc13a3f)); rim.position.set(0, bh, bd / 2 + 0.03); g.add(rim);
+  if (!full) return { g, dome: null };
   const milkTex = canvasTex(128, 256, (c, w, h) => { c.fillStyle = '#ffffff'; c.fillRect(0, 0, w, h); c.fillStyle = '#2f7df6'; c.fillRect(0, 0, w, 70); c.font = `bold 52px ${SANS}`; c.textAlign = 'center'; c.fillText('牛乳', w / 2, 170); });
   const milk = box(0.22, 0.46, 0.22, M(0xffffff, { map: milkTex })); milk.position.set(-0.26, 0.25, -0.08); g.add(milk);
   const gable = mesh(new THREE.CylinderGeometry(0.0, 0.16, 0.1, 4, 1), M(0x2f7df6)); gable.rotation.y = Math.PI / 4; gable.position.set(-0.26, 0.53, -0.08); g.add(gable);
@@ -190,7 +191,7 @@ function buildMain(stage) {
   lights(scene, stage, { amb: 0.6, sun: 1.4, pos: [2, 10, 7], range: 9 });
   buildStore(scene); buildCounter(scene);
   const basket = buildBasket(scene, BASKET);
-  const kidBasket = buildBasket(scene, V3(2.65, TOP, 0.35), 0.6, false);
+  const kidBasket = buildBasket(scene, V3(-1.3, TOP, 0.62), 0.5, false, false);
   const puddle = buildPuddle(scene);
   const cloth = mesh(new RoundedBoxGeometry(0.45, 0.06, 0.32, 3, 0.025), M(0x3fa34d, { roughness: 0.95 })); cloth.position.set(CLOTH.x, TOP + 0.03, CLOTH.z); scene.add(cloth);
   const wind = buildWind(scene);
@@ -288,7 +289,7 @@ function buildMain(stage) {
     // 子どもを見る
     if (inRange(t, T.watch, T.queue)) {
       const k = sstep(T.watch, T.watch + 0.25, t) * (1 - sstep(T.kidOut + 0.5, T.queue, t));
-      h.head.rotation.y = 0.85 * k; h.inner.rotation.y = 0.2 * k;
+      h.head.rotation.y = -0.85 * k; h.inner.rotation.y = -0.2 * k;
       eye = [lerp(1, 1.55, k), lerp(1, 1.55, k)]; mouth = [1.2, lerp(1, 2.0, k)];
     }
     if (inRange(t, T.queue, T.putDown)) { eye = [1, 0.45]; mouth = [1.4, 0.3]; h.head.rotation.x = 0.15; }
@@ -313,17 +314,17 @@ function buildMain(stage) {
 
   // ---- 子ども ----
   function poseKid(t) {
-    let x = 6, rotY = -Math.PI / 2;
+    let x = -6, rotY = Math.PI / 2;
     if (t >= T.kid) {
-      x = lerp(6, KID_X, sstep(T.kid, T.kidIn, t)) + 3.5 * sstep(T.kidOut, T.kidGone, t);
-      rotY = t < T.kidIn ? -Math.PI / 2 : t < T.kidOut ? lerp(-Math.PI / 2, 0, sstep(T.kidIn - 0.15, T.kidIn + 0.1, t)) : lerp(0, Math.PI / 2, sstep(T.kidOut, T.kidOut + 0.15, t));
+      x = lerp(-6, KID_X, sstep(T.kid, T.kidIn, t)) - 3.5 * sstep(T.kidOut, T.kidGone, t);
+      rotY = t < T.kidIn ? Math.PI / 2 : t < T.kidOut ? lerp(Math.PI / 2, 0, sstep(T.kidIn - 0.15, T.kidIn + 0.1, t)) : lerp(0, -Math.PI / 2, sstep(T.kidOut, T.kidOut + 0.15, t));
     }
     const walking = inRange(t, T.kid, T.kidIn) || inRange(t, T.kidOut, T.kidGone);
     kid.g.position.set(x, walking ? 0.06 * Math.abs(Math.sin(TAU * 3 * t)) : 0, -0.7);
     kid.g.rotation.y = rotY;
     // 子どもの袋：寝かせて置いてある → ぱっと立って開く → 持って去る
     const op = sstep(T.kidOpen, T.kidOpenEnd, t), carry = sstep(T.kidOut, T.kidOut + 0.25, t);
-    const bp = V3(KID_X, TOP + 0.01, -0.15).lerp(V3(x + 0.45, 0.2, -0.5), carry);
+    const bp = V3(KID_X, TOP + 0.01, -0.15).lerp(V3(x, 0.2, -0.25), carry);
     kidBag.g.position.copy(bp); kidBag.g.scale.setScalar(0.75);
     kidBag.g.rotation.set(Math.PI / 2 * (1 - op), 0, 0);
     kidBag.set(op + 0.15 * bump(t, T.kidOpenEnd, 0.06));
@@ -334,7 +335,7 @@ function buildMain(stage) {
       const p = from.clone().lerp(inBag, k); p.y += 0.5 * Math.sin(Math.PI * k);
       m.position.copy(p);
     };
-    drop(kMilk, T.kidPut, V3(2.55, TOP + 0.2, 0.35)); drop(kApple, T.kidPut + 0.3, V3(2.75, TOP + 0.12, 0.35));
+    drop(kMilk, T.kidPut, V3(-1.4, TOP + 0.15, 0.62)); drop(kApple, T.kidPut + 0.3, V3(-1.2, TOP + 0.12, 0.62));
     // 腕
     const R = bagLocal(kidBag, 0.29, EAR_Y, 0.05), L = bagLocal(kidBag, -0.29, EAR_Y, 0.05);
     if (t < T.kidIn + 0.05) { kid.armR.quaternion.identity(); kid.armL.quaternion.identity(); kid.armR.rotation.x = 0.4 * Math.sin(TAU * 1.5 * t); kid.armL.rotation.x = -kid.armR.rotation.x; }
@@ -376,10 +377,10 @@ function buildMain(stage) {
     let pos, look;
     if (shot.name === 'close') { pos = V3(0.25, 2.95, 1.75); look = V3(0.02, 2.0, -0.05); pos.lerp(look, 0.06 * tau / 2); }
     else if (shot.name === 'mid') { pos = V3(0.4, 3.1, 4.3); look = V3(0.2, 2.4, 0.1); pos.lerp(look, 0.04 * tau); }
-    else if (shot.name === 'kid') { pos = V3(3.5, 2.45, 2.9); look = V3(1.55, 1.75, -0.5); pos.lerp(look, 0.02 * tau); }
-    else if (shot.name === 'queue') { pos = V3(-0.4, 3.5, 6.6); look = V3(-1.5, 1.7, -2.0); pos.lerp(look, 0.03 * tau); }
+    else if (shot.name === 'kid') { pos = V3(-0.8, 2.6, 4.3); look = V3(-0.75, 2.1, -0.3); pos.lerp(look, 0.02 * tau); }
+    else if (shot.name === 'queue') { pos = V3(0.6, 3.6, 6.8); look = V3(-1.55, 1.8, -1.9); pos.lerp(look, 0.03 * tau); }
     else if (shot.name === 'ice') { pos = V3(BASKET.x + 0.8, 3.0, 3.1); look = V3(BASKET.x - 0.1, 1.3, BASKET.z + 0.35); pos.lerp(look, 0.08 * tau); }
-    else { pos = V3(0.35, 2.75, 3.3); look = V3(0.05, 1.95, -0.1); pos.lerp(look, 0.03 * tau); }
+    else { pos = V3(0.35, 2.95, 3.6); look = V3(0.05, 2.2, -0.1); pos.lerp(look, 0.03 * tau); }
     cam.position.copy(pos); cam.lookAt(look);
   }
   const samples = t => (inRange(t, T.shake, T.blow) || inRange(t, T.open, T.openEnd) || inRange(t, T.shut, T.shutEnd + 0.1) ? 16 : 8);

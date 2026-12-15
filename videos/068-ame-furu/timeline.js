@@ -25,7 +25,7 @@ export const DAYS = [
   { n: 2, start: T.d2, walk: 4.0, len: 1.1, z1: 2.3, umb: 'stand' },
   { n: 3, start: T.d3, walk: 7.7, len: 0.7, z1: 1.4, umb: 'arm' },
   { n: 4, start: T.d4, walk: 9.0, len: 0.7, z1: 1.4, umb: 'stand' },
-  { n: 5, start: T.d5, walk: T.walk5, len: 0.9, z1: 1.6, umb: 'back' },
+  { n: 5, start: T.d5, walk: T.walk5, len: 0.9, z0: -0.3, z1: 1.6, umb: 'back' },
   { n: 6, start: T.d6, walk: 17.1, len: 0.9, z1: 1.4, umb: 'ten' },
   { n: 7, start: T.d7, walk: 19.9, len: 0.8, z1: 1.4, umb: 'none' },
 ];

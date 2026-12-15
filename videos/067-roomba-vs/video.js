@@ -280,7 +280,7 @@ function buildRoom(stage) {
       const dn = sstep(T.down0, T.down0 + 0.35, t), back = sstep(T.down0 + 0.35, T.down1 + 0.1, t);
       let lean, fwd;
       if (t < T.down0) { lean = lerp(lerp(0, 1.0, reach1), 0.25, rise); fwd = t < T.grab ? 0.1 * reach1 : lerp(0.1, 1.2, rise); }
-      else { lean = lerp(lerp(0.25, 1.0, dn), 0, back); fwd = lerp(lerp(1.2, 0.1, dn), 0, back); }
+      else { lean = lerp(lerp(0.25, 0.6, dn), 0, back); fwd = lerp(lerp(1.2, 0.1, dn), 0, back); }
       ref.inner.rotation.x = lean;
       const swing = walking ? 0.35 * Math.sin(TAU * 1.6 * t) : 0;
       ref.armR.rotation.x = -(lean + fwd + swing); ref.armL.rotation.x = -(lean + fwd - swing);
