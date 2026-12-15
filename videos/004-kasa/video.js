@@ -87,18 +87,18 @@ async function buildCity(stage) {
   const cam = new THREE.PerspectiveCamera(50, W / H, 1, 6000); cam.up.set(0, 0, -1);
   lights(scene, stage, { amb: 0.5, sun: 1.5, range: 10 });
   const floor = mesh(new THREE.PlaneGeometry(4000, 4000), M(0x6f7c8a), false); floor.rotation.x = -Math.PI / 2; scene.add(floor);
-  // 隠し絵は粗く、並びも不ぞろいにする（42×42 = 1764本）。色は4色だけに丸める（顔・服と髪・ブラインド・壁）
-  const C = 42, R = 42, N = C * R, SP = 3.5, umbs = instances(new THREE.ConeGeometry(1.0, 0.45, 6), N); scene.add(umbs);
-  const PAL = [0xa1736b, 0x3e343f, 0x979f9b, 0xc9bfb6], ch = c => [c >> 16 & 255, c >> 8 & 255, c & 255];
-  const near = (c, col) => { const [r0, g0, b0] = ch(c); let best = PAL[0], bd = 1e9; for (const p of PAL) { const [r1, g1, b1] = ch(p), d = (r0 - r1) ** 2 + (g0 - g1) ** 2 + (b0 - b1) ** 2; if (d < bd) { bd = d; best = p; } }
-    // 壁に落ちた影は灰色で、顔の茶色に近いと判定されやすい。赤みの弱い色は顔にせず、壁かブラインドのうち近いほうにする
-    if (best === PAL[0] && r0 - b0 < 34) { const dist = p => { const [r1, g1, b1] = ch(p); return (r0 - r1) ** 2 + (g0 - g1) ** 2 + (b0 - b1) ** 2; }; best = col > C / 2 || dist(PAL[3]) <= dist(PAL[2]) ? PAL[3] : PAL[2]; }
-    if (col > C / 2 && best === PAL[2]) best = PAL[3]; // 右半分にブラインドはない（影が緑がかって判定されたもの）
-    return best; };
+  // 隠し絵は粗く、並びも不ぞろいにする（50×50 = 2500本）。色は基本の4色（顔・服と髪・ブラインド・壁）に、濃淡の4色を足した8色に丸める
+  const C = 50, R = 50, N = C * R, SP = 147 / C, umbs = instances(new THREE.ConeGeometry(1.0, 0.45, 6), N); scene.add(umbs);
+  const FACE = [0xa1736b, 0xb9887a, 0x704f46], GREY = [0x3e343f, 0x2a2125, 0x979f9b, 0x737971, 0xc9bfb6], WALL = 0xc9bfb6, BLIND = [0x979f9b, 0x737971];
+  const ch = c => [c >> 16 & 255, c >> 8 & 255, c & 255];
+  const near = (c, col) => { const [r0, g0, b0] = ch(c);
+    // 壁に落ちた影は灰色で、顔の茶色に近いと判定されやすい。赤みの弱い色は顔の色の候補から外す
+    let best = 0, bd = 1e9; for (const p of r0 - b0 < 34 ? GREY : [...FACE, ...GREY]) { const [r1, g1, b1] = ch(p), d = (r0 - r1) ** 2 + (g0 - g1) ** 2 + (b0 - b1) ** 2; if (d < bd) { bd = d; best = p; } }
+    return col > C / 2 && BLIND.includes(best) ? WALL : best; }; // 右半分にブラインドはない（壁の影がそう判定されたもの）
   paint(umbs, (await cityColors(C, R)).map((c, i) => near(c, i % C)));
   const jr = rng(12);
-  const pos = Array.from({ length: N }, (_, i) => [((i % C) - (C - 1) / 2) * SP + (jr() - 0.5) * 2.4, (Math.floor(i / C) - (R - 1) / 2) * SP + (jr() - 0.5) * 2.4]);
-  const size = pos.map(() => 2.0 + jr() * 0.9);
+  const pos = Array.from({ length: N }, (_, i) => [((i % C) - (C - 1) / 2) * SP + (jr() - 0.5) * SP * 0.7, (Math.floor(i / C) - (R - 1) / 2) * SP + (jr() - 0.5) * SP * 0.7]);
+  const size = pos.map(() => SP * (0.57 + jr() * 0.26));
   const r = rng(9), at = pos.map(() => TL.CITY.start + TL.CITY.spread * r());
   function update(t) {
     for (let i = 0; i < N; i++) setAt(umbs, i, P.set(pos[i][0], 2.225 + i % 7 * 0.2, pos[i][1]), grow(t, at[i]) * size[i]);
