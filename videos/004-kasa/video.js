@@ -87,12 +87,16 @@ async function buildCity(stage) {
   const cam = new THREE.PerspectiveCamera(50, W / H, 1, 6000); cam.up.set(0, 0, -1);
   lights(scene, stage, { amb: 0.5, sun: 1.5, range: 10 });
   const floor = mesh(new THREE.PlaneGeometry(4000, 4000), M(0x6f7c8a), false); floor.rotation.x = -Math.PI / 2; scene.add(floor);
-  const C = 60, R = 90, N = C * R, umbs = instances(new THREE.ConeGeometry(1.0, 0.45, 6), N); scene.add(umbs);
-  paint(umbs, await cityColors(C, R));
-  const pos = Array.from({ length: N }, (_, i) => [((i % C) - 29.5) * 2.4, (Math.floor(i / C) - 44.5) * 2.4]);
+  // 隠し絵は粗く、並びも不ぞろいにする（20×30 = 600本。位置と大きさをばらつかせ、色は4段階に丸める）
+  const C = 20, R = 30, N = C * R, SP = 7.2, umbs = instances(new THREE.ConeGeometry(1.0, 0.45, 6), N); scene.add(umbs);
+  const q = v => Math.min(255, Math.round(v / 85) * 85);
+  paint(umbs, (await cityColors(C, R)).map(c => (q(c >> 16 & 255) << 16) | (q(c >> 8 & 255) << 8) | q(c & 255)));
+  const jr = rng(12);
+  const pos = Array.from({ length: N }, (_, i) => [((i % C) - (C - 1) / 2) * SP + (jr() - 0.5) * 5, (Math.floor(i / C) - (R - 1) / 2) * SP + (jr() - 0.5) * 5]);
+  const size = pos.map(() => 2.6 + jr() * 1.6);
   const r = rng(9), at = pos.map(() => TL.CITY.start + TL.CITY.spread * r());
   function update(t) {
-    for (let i = 0; i < N; i++) setAt(umbs, i, P.set(pos[i][0], 2.225, pos[i][1]), grow(t, at[i]));
+    for (let i = 0; i < N; i++) setAt(umbs, i, P.set(pos[i][0], 2.225 + i % 7 * 0.2, pos[i][1]), grow(t, at[i]) * size[i]);
     umbs.instanceMatrix.needsUpdate = true;
     const { h0, h1, len, hold, h2 } = TL.CAM_B;
     const h = t < hold ? h0 * (h1 / h0) ** Math.min(1, (t - CUT.city) / len) : lerp(h1, h2, clamp((t - hold) / (CUT.earth - hold)));
