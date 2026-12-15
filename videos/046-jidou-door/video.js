@@ -11,13 +11,13 @@ export const meta = { title: '自動ドアに気づかれない人', duration: D
 const glowM = (hex, k = 1, o = {}) => new THREE.MeshBasicMaterial({ color: new THREE.Color(hex).multiplyScalar(k), ...o });
 const DW = 1.7, DH = 3.85;                 // ドア1枚の幅と高さ
 const SENSOR = V3(0, 4.35, 0.2);
-const S = V3(0, 0, 1.4), WAIT = V3(1.8, 0, 3.4);
+const S = V3(0, 0, 1.4), WAIT = V3(-1.0, 0, 2.3);
 const NQ = 8;
-const QSPOT = k => V3(k % 2 ? 0.15 : -0.15, 0, 2.75 + 0.78 * k);
-const QFROM = k => V3(-7.5, 0, 3.2 + 0.8 * k);
-const CARRY = k => V3(-1.65 + 1.1 * (k % 4), 0, k < 4 ? 0.7 : 1.7);
-const INSIDE = [V3(1.0, 0, -2.0), V3(-0.9, 0, -3.0), V3(2.4, 0, -2.6), V3(0.2, 0, -3.6), V3(3.4, 0, -1.6), V3(-2.6, 0, -2.6), V3(1.6, 0, -3.8), V3(-0.4, 0, -1.9)];
-const LIFT_Y = 3.35, LIFT_Z = 1.2;
+const QSPOT = k => V3(-0.55 - 0.12 * k, 0, 2.5 + 0.85 * k);
+const QFROM = k => V3(-8.5, 0, 3.5 + 0.75 * k);
+const CARRY = k => V3(-2.0 + 1.05 * (k % 4), 0, k < 4 ? 0.7 : 1.7);
+const INSIDE = [V3(2.0, 0, -1.6), V3(-2.6, 0, -2.0), V3(2.9, 0, -2.7), V3(-3.4, 0, -3.1), V3(3.9, 0, -1.7), V3(-2.3, 0, -3.7), V3(2.2, 0, -3.6), V3(-3.7, 0, -1.4)];
+const LIFT_Y = 3.0, LIFT_Z = 1.2, LIFT_X = -2.0;
 const SHIRTS = [0x5b8def, 0xe25b6a, 0x47b39d, 0x9b6bd6, 0xf2c14e, 0x6c7a89, 0xd96c3a, 0x3fa7d6];
 
 // 0→1→0 の開き具合（区間の一覧から）
@@ -107,7 +107,7 @@ function makeCat() {
 // ============ 自動ドアのガラス1枚（中心が原点、下端が y=0） ============
 function makeDoorPanel(side) {
   const g = new THREE.Group();
-  const glass = new THREE.Mesh(new THREE.BoxGeometry(DW - 0.1, DH - 0.14, 0.03), new THREE.MeshPhysicalMaterial({ color: 0xbfe3ff, transparent: true, opacity: 0.4, roughness: 0.05, metalness: 0.1, depthWrite: false }));
+  const glass = new THREE.Mesh(new THREE.BoxGeometry(DW - 0.1, DH - 0.14, 0.03), new THREE.MeshPhysicalMaterial({ color: 0x8fc0e0, transparent: true, opacity: 0.36, roughness: 0.05, metalness: 0.1, depthWrite: false }));
   glass.position.y = DH / 2; g.add(glass);
   const fm = M(0xb8bec6, { metalness: 0.7, roughness: 0.3 });
   for (const [w, h, x, y] of [[0.09, DH, -DW / 2 + 0.045, DH / 2], [0.09, DH, DW / 2 - 0.045, DH / 2], [DW, 0.1, 0, DH - 0.05], [DW, 0.16, 0, 0.08]]) {
@@ -115,7 +115,7 @@ function makeDoorPanel(side) {
   }
   // 縦の取っ手（合わせ目の側）
   const hx = -side * (DW / 2 - 0.22);
-  const handle = mesh(new THREE.BoxGeometry(0.07, 1.0, 0.07), M(0x6b7380, { metalness: 0.6, roughness: 0.3 }), false); handle.position.set(hx, 1.8, 0.09); g.add(handle);
+  const handle = mesh(new THREE.BoxGeometry(0.07, 0.8, 0.07), M(0x6b7380, { metalness: 0.6, roughness: 0.3 }), false); handle.position.set(hx, 1.25, 0.09); g.add(handle);
   const handle2 = handle.clone(); handle2.position.z = -0.09; g.add(handle2);
   // 腰の高さの赤白の帯（ぶつからないための印）
   const band = new THREE.Mesh(new THREE.PlaneGeometry(DW - 0.12, 0.14), new THREE.MeshBasicMaterial({ map: canvasTex(256, 32, (c, w, h) => { for (let i = 0; i < 8; i++) { c.fillStyle = i % 2 ? '#ffffff' : '#e23b3b'; c.fillRect(i * w / 8, 0, w / 8, h); } }) }));
@@ -127,7 +127,7 @@ function makeDoorPanel(side) {
 function buildMain(stage) {
   const scene = new THREE.Scene(); scene.background = new THREE.Color(0x9cc8ef);
   const cam = new THREE.PerspectiveCamera(52, W / H, 0.1, 300);
-  lights(scene, stage, { amb: 0.6, sun: 1.5, pos: [5, 12, 10], range: 12, env: 0.5 });
+  lights(scene, stage, { amb: 0.4, sun: 1.15, pos: [5, 12, 10], range: 12, env: 0.35 });
 
   // ---- 外：歩道、玄関マット、向かいの街 ----
   const paveT = canvasTex(256, 256, (c, w, h) => { c.fillStyle = '#9a9ea6'; c.fillRect(0, 0, w, h); c.fillStyle = '#a7abb2'; c.fillRect(0, 0, w / 2, h / 2); c.fillRect(w / 2, h / 2, w / 2, h / 2); c.strokeStyle = 'rgba(50,55,60,.35)'; c.lineWidth = 4; c.strokeRect(0, 0, w, h); }, [30, 25]);
@@ -163,7 +163,7 @@ function buildMain(stage) {
     c.fillStyle = '#2f9e5b'; c.fillRect(0, 10, w, 22); c.fillStyle = '#f08a24'; c.fillRect(0, h - 32, w, 22);
     c.fillStyle = '#1f6f42'; c.font = 'bold 84px "Noto Sans CJK JP"'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('コンビニ', w / 2, h / 2 + 2);
   });
-  const sign = mesh(new THREE.BoxGeometry(14, 1.5, 0.4), [wallM, wallM, wallM, wallM, M(0xffffff, { map: signT, emissive: 0xffffff, emissiveMap: signT, emissiveIntensity: 0.25 }), wallM], false);
+  const sign = mesh(new THREE.BoxGeometry(14, 1.5, 0.4), [wallM, wallM, wallM, wallM, M(0xffffff, { map: signT, emissive: 0xffffff, emissiveMap: signT, emissiveIntensity: 0.05 }), wallM], false);
   sign.position.set(0, 5.55, 0.05); scene.add(sign);
   // センサー（黒い箱と赤い点）
   box(0.9, 0.3, 0.34, SENSOR.x, SENSOR.y, SENSOR.z - 0.17 + 0.17, M(0x1b1d22, { roughness: 0.4 }));
@@ -177,12 +177,12 @@ function buildMain(stage) {
   // ---- 店内 ----
   const inT = canvasTex(128, 128, (c, w, h) => { c.fillStyle = '#ecebe6'; c.fillRect(0, 0, w, h); c.strokeStyle = 'rgba(0,0,0,.12)'; c.lineWidth = 3; c.strokeRect(0, 0, w, h); }, [14, 10]);
   const inFloor = mesh(new THREE.PlaneGeometry(14, 10), M(0xffffff, { map: inT, roughness: 0.5 }), false); inFloor.rotation.x = -Math.PI / 2; inFloor.position.set(0, 0.004, -5); scene.add(inFloor);
-  const inWall = M(0xf4f2ee, { roughness: 0.9 });
+  const inWall = M(0xd9d6cf, { roughness: 0.9 });
   box(14, 4.2, 0.2, 0, 2.1, -10, inWall);
   box(0.2, 4.2, 10, -6.2, 2.1, -5, inWall); box(0.2, 4.2, 10, 6.2, 2.1, -5, inWall);
   const ceil = mesh(new THREE.PlaneGeometry(14, 10), M(0xf6f6f2), false); ceil.rotation.x = Math.PI / 2; ceil.position.set(0, 3.95, -5); scene.add(ceil);
-  for (const z of [-2.5, -5.5, -8.5]) for (const x of [-3, 0, 3]) { const p = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.05, 0.5), glowM(0xffffff, 1.1)); p.position.set(x, 3.9, z); scene.add(p); }
-  const inLight = new THREE.PointLight(0xffffff, 30, 14, 1.5); inLight.position.set(0, 3.6, -4); scene.add(inLight);
+  for (const z of [-2.5, -5.5, -8.5]) for (const x of [-3, 0, 3]) { const p = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.05, 0.5), glowM(0xffffff, 0.95)); p.position.set(x, 3.9, z); scene.add(p); }
+  const inLight = new THREE.PointLight(0xffffff, 6, 14, 1.5); inLight.position.set(0, 3.6, -4); scene.add(inLight);
   // 棚と商品
   const shelfM = M(0xd9dde2, { roughness: 0.6, metalness: 0.2 });
   const boxes = [];
@@ -205,7 +205,7 @@ function buildMain(stage) {
   for (let lv = 0; lv < 5; lv++) { const p = new THREE.Mesh(new THREE.BoxGeometry(10, 0.04, 0.4), glowM(0xffffff, 0.9)); p.position.set(0, 0.32 + lv * 0.55, -9.1); scene.add(p); }
 
   // ---- 人物 ----
-  const clerk = makePerson(0x2a9d8f, { cap: 0x2a9d8f }); clerk.g.position.set(-2.0, 0, -1.6); scene.add(clerk.g);
+  const clerk = makePerson(0x2a9d8f, { cap: 0x2a9d8f }); clerk.g.position.set(-1.35, 0, -1.0); scene.add(clerk.g);
   const holder = new THREE.Group(); scene.add(holder);
   const hero = makePerson(0xf28c28); holder.add(hero.g);
   const cust = makePerson(0x5b8def, { pants: 0x5a4a3a }); scene.add(cust.g);
@@ -309,7 +309,7 @@ function buildMain(stage) {
       // 7回目：持ち上げられてセンサーにかざされる
       const k1 = sstep(T.gather1, T.lift1, t), k2 = sstep(T.lift1, T.tilt1, t);
       hero.g.rotation.y = H_YAW;
-      holder.position.copy(V3(0, 0, LIFT_Z + 0.2).lerp(V3(-1.5, LIFT_Y, LIFT_Z), k1)).add(V3(0, 0.25 * k2, 0));
+      holder.position.copy(V3(0, 0, LIFT_Z + 0.2).lerp(V3(LIFT_X, LIFT_Y, LIFT_Z), k1));
       holder.rotation.z = -Math.PI / 2 * k1 + 0.35 * k2;
       const wig = Math.sin(TAU * 2.5 * (t - T.lift1)) * k2;
       hero.armR.rotation.set(-2.9 + 0.15 * wig, 0, 0.15); hero.armL.rotation.set(-2.9 - 0.15 * wig, 0, -0.15);
@@ -320,18 +320,18 @@ function buildMain(stage) {
       // 落とされる → 起き上がる
       hero.g.rotation.y = H_YAW;
       const fall = clamp((t - T.drop) / (T.dropLand - T.drop)), up = sstep(T.up0, T.up1, t);
-      const top = V3(-1.5, LIFT_Y + 0.25, LIFT_Z), ground = V3(-1.5, 0.5, LIFT_Z + 0.3);
+      const top = V3(LIFT_X, LIFT_Y, LIFT_Z), ground = V3(LIFT_X, 0.5, LIFT_Z + 0.3);
       holder.position.copy(top.clone().lerp(ground, fall * fall)).lerp(V3(-0.3, 0, 2.0), up);
       holder.rotation.z = lerp(lerp(-Math.PI / 2 + 0.35, -Math.PI / 2, fall), 0, up);
       for (const e of hero.eyes) e.scale.set(1.3, 0.25, 1);
       return;
     } else if (t < T.run1) {
-      const k = (t - T.up1) / (T.run1 - T.up1); p = V3(-0.3, 0, 2.0).lerp(V3(0, 0, 0.62), k); yaw = Math.atan2(0.3, -1.38);
+      const k = (t - T.up1) / (T.run1 - T.up1); p = V3(-0.3, 0, 2.0).lerp(V3(0.5, 0, 0.62), k); yaw = Math.atan2(0.8, -1.38);
       walk(hero, TAU * 3.5 * (t - T.up1), 1, true);
       for (const e of hero.eyes) e.scale.setScalar(1.3);
     } else {
       // ガラスに顔をつける
-      p = V3(0, 0, 0.72); hero.inner.rotation.x = 0.1;
+      p = V3(0.5, 0, 0.72); hero.inner.rotation.x = 0.1;
       hero.head.scale.set(1.06, 1.04, 0.82);
       hero.armR.rotation.set(-2.25, 0, 0.35); hero.armL.rotation.set(-2.25, 0, -0.35);
       const flat = sstep(T.flat, T.flat + 0.12, t);
@@ -382,17 +382,17 @@ function buildMain(stage) {
 
     // 前の客
     rest(cust);
-    const c = track([[0, -2.4, 7.0], [T.c0Door, -0.2, 2.0], [T.c0In, 0, -2.6], [T.c0Shelf, -2.4, -3.3]], t);
+    const c = track([[0, 2.4, 4.6], [T.c0Door, 0.2, 1.8], [T.c0In, 0, -2.6], [T.c0Shelf, -2.4, -3.3]], t);
     cust.g.position.copy(c.p); cust.g.rotation.y = c.dir ?? -Math.PI / 2;
     if (c.mv) walk(cust, TAU * 2.2 * t, 1);
     if (t > T.c0Shelf) { cust.head.rotation.x = 0.15; cust.armR.rotation.x = -1.2 * sstep(T.c0Shelf, T.c0Shelf + 0.4, t); }
 
     // 店員
     rest(clerk);
-    clerk.g.rotation.y = t < T.endCam ? 0.6 : 1.0;
+    clerk.g.rotation.y = t < T.endCam ? 0.25 : 1.3;
     if (t >= T.wave) {
       const up = sstep(T.wave, T.wave + 0.25, t);
-      clerk.armR.rotation.set(lerp(-0.15, -2.8, up), 0, (0.25 + 0.45 * Math.sin(TAU * 2.5 * (t - T.wave))) * up);
+      clerk.armR.rotation.set(lerp(-0.15, -2.6 + 0.45 * Math.sin(TAU * 2.5 * (t - T.wave)), up), 0, 0.15 * up);
       clerk.mouth.scale.set(1.5, 1.0, 0.4);
     }
 
@@ -410,9 +410,9 @@ function buildMain(stage) {
     const lt = t - T.leaf0;
     if (lt < 0 || t > T.endCam) leaf.scale.setScalar(1e-4);
     else {
-      leaf.scale.setScalar(1.3);
+      leaf.scale.setScalar(1.8);
       const y = Math.max(0.03, 7.5 - 2.6 * lt);
-      leaf.position.set(0.2 + 0.7 * Math.sin(TAU * 0.5 * lt), y, 0.75);
+      leaf.position.set(1.0 + 0.6 * Math.sin(TAU * 0.5 * lt), y, 2.2);
       leaf.rotation.set(y > 0.05 ? 0.3 : -Math.PI / 2, 0, y > 0.05 ? 0.8 * Math.cos(TAU * 0.5 * lt) : 0.6);
     }
 
@@ -421,10 +421,10 @@ function buildMain(stage) {
     cam.fov = sh.f; cam.updateProjectionMatrix();
     cam.position.copy(sh.l).add(sh.p.clone().sub(sh.l).multiplyScalar(1 - 0.05 * kc)); cam.lookAt(sh.l);
   }
-  const A = { p: V3(4.4, 3.3, 8.6), l: V3(-0.2, 2.3, 0.5), f: 52 };
-  const B = { p: V3(1.8, 8.2, 13.6), l: V3(-0.1, 1.6, 2.6), f: 50 };
-  const C = { p: V3(3.4, 2.2, 7.6), l: V3(-0.1, 3.3, 0.6), f: 55 };
-  const D = { p: V3(2.4, 3.0, -6.6), l: V3(-0.5, 2.3, -0.2), f: 58 };
+  const A = { p: V3(5.8, 3.4, 7.4), l: V3(-0.4, 2.75, 0.6), f: 54 };
+  const B = { p: V3(3.9, 5.2, 9.4), l: V3(0.15, 1.9, 2.4), f: 54 };
+  const C = { p: V3(3.8, 5.4, 7.6), l: V3(-0.4, 3.2, 0.8), f: 55 };
+  const D = { p: V3(0.4, 2.8, -7.6), l: V3(-0.4, 2.25, 0.0), f: 46 };
   function shotAt(t) {
     const tq = Math.floor(t * FPS + 1e-4) / FPS;
     if (tq < T.tries[3]) return { ...A, a: 0, b: T.tries[3] };
@@ -434,7 +434,7 @@ function buildMain(stage) {
     return { ...D, a: T.endCam, b: DUR };
   }
   const fast = t => ((t > T.rush0 && t < T.run1 + 0.1) || (t > 7.0 && t < 8.4) || (t > T.dash0 && t < T.hitBack) ? 16 : 8);
-  return { scene, cam, update, samples: fast, bloom: () => 0.25, anchors: {} };
+  return { scene, cam, update, samples: fast, bloom: () => 0.12, anchors: {} };
 }
 
 export default function ({ ui }) {

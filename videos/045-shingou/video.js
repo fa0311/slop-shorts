@@ -1,6 +1,7 @@
 // 045 歩行者信号の中の人
 // 台本は script.md。時刻は timeline.js にあり、音（audio.mjs）と共有している。
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { createStage, W, H } from '../../lib/stage3d.js';
 import { V3, M, mesh, makeFigure, lights, canvasTex } from '../../lib/parts.js';
 import { TAU, clamp, lerp, sstep } from '../../lib/util.js';
@@ -59,7 +60,7 @@ function makeGlowMan(col) {
   const legs = twoStepLegs(f, col);
   f.inner.traverse(o => {
     if (!o.isMesh) return;
-    if (o.material.isMeshStandardMaterial) { o.material.emissive = new THREE.Color(col); o.material.emissiveIntensity = 0.45; o.material.roughness = 0.4; }
+    if (o.material.isMeshStandardMaterial) { o.material.emissive = new THREE.Color(col); o.material.emissiveIntensity = 0.22; o.material.roughness = 0.45; }
     else if (o.material.transparent) o.visible = false;   // ほおの丸
   });
   for (const e of f.eyes) e.scale.setScalar(1.25);
@@ -143,12 +144,12 @@ function buildOutside(stage) {
     c.fillStyle = '#ffffff'; c.beginPath(); c.arc(w / 2, 270, 70, 0, TAU); c.fill();
   });
   const btnBox = mesh(new THREE.BoxGeometry(0.62, 0.9, 0.26), [M(0xf2c230), M(0xf2c230), M(0xf2c230), M(0xf2c230), M(0xffffff, { map: btnT, roughness: 0.5 }), M(0xf2c230)]);
-  btnBox.position.set(0.08, 2.45, 0.24); btnBox.rotation.y = 0.35; scene.add(btnBox);
+  btnBox.position.set(-0.05, 2.45, 0.24); btnBox.rotation.y = -0.3; scene.add(btnBox);
   const btn = mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.08, 24), new THREE.MeshStandardMaterial({ color: 0xe02020, emissive: 0xff2020, emissiveIntensity: 0 }));
   btn.rotation.x = Math.PI / 2; btn.position.set(0, -0.13, 0.15); btnBox.add(btn);
 
   // 押す人
-  const man = makeFigure({ standing: true, shirt: 0x2f7df6, cap: 0xf26b1d }); man.g.position.set(0.85, 0.3, 1.55); man.g.rotation.y = -2.75; scene.add(man.g);
+  const man = makeFigure({ standing: true, shirt: 0x2f7df6, cap: 0xf26b1d }); man.g.position.set(-0.75, 0.3, 1.25); man.g.rotation.y = 2.6; scene.add(man.g);
 
   // 街灯（夜だけ光る）
   const sl = mesh(new THREE.CylinderGeometry(0.1, 0.12, 8, 12), metal); sl.position.set(-5.5, 4, -0.5); scene.add(sl);
@@ -159,25 +160,24 @@ function buildOutside(stage) {
     { a: 0, b: T.zoom0, p: V3(2.6, 3.6, 8.5), l: V3(0, 5.4, 0), f: 42 },
     { a: T.out1, b: T.in1, p: V3(1.6, 5.4, 4.8), l: V3(0, 5.75, 0), f: 45 },
     { a: T.out2, b: T.in2, p: V3(-1.4, 5.3, 4.8), l: V3(0, 5.75, 0), f: 45 },
-    { a: T.btn0, b: T.alarm0, p: V3(2.8, 3.0, 5.4), l: V3(0.2, 3.9, 0), f: 60 },
+    { a: T.btn0, b: T.alarm0, p: V3(2.4, 2.9, 5.0), l: V3(-0.1, 3.9, 0.3), f: 60 },
     { a: T.night, b: T.inNight, p: V3(3.0, 2.6, 12), l: V3(0, 4.0, 0), f: 50 },
     { a: T.outEnd, b: DUR, p: V3(1.0, 5.9, 4.6), l: V3(0, 5.8, 0), f: 45 },
   ];
 
   function update(t) {
     const night = t >= T.night ? 1 : 0;
-    scene.background = night ? skyN : sky;
+    scene.background = night ? skyN : sky; scene.environmentIntensity = night ? 0.06 : 0.5;
     hemi.intensity = night ? 0.18 : 0.6; sun.intensity = night ? 0.12 : 1.6;
-    for (const m of bmats) m.emissiveIntensity = night ? 0.9 : 0;
-    slh.material.emissiveIntensity = night ? 2 : 0; slL.intensity = night ? 40 : 0;
+    for (const m of bmats) m.emissiveIntensity = night ? 0.45 : 0;
+    slh.material.emissiveIntensity = night ? 2 : 0; slL.intensity = night ? 15 : 0;
     const L = lamp(t), on = [L.red, L.green];
     lamps.forEach((lp, i) => {
       const k = on[i];
       lp.pm.color.setRGB(0.16, 0.16, 0.16).lerp(lp.col.clone().multiplyScalar(1.7), k);
       lp.glow.intensity = 6 * k;
     });
-    lamps[0].picto.rotation.z = t >= T.outEnd ? 0.2 * sstep(T.outEnd, T.outEnd + 0.5, t) + 0.2 * (t < T.outEnd + 0.5 ? 0 : 0) : 0;
-    if (t >= T.outEnd) lamps[0].picto.rotation.z = 0.2;
+    lamps[0].picto.rotation.z = t >= T.outEnd ? 0.2 : 0;   // 落ち：赤い人の形が傾く
     // 押す人（昼の 13.5〜17.0 だけ）
     const manOn = inRange(t, T.btn0, T.night);
     man.g.scale.setScalar(manOn ? 1 : 1e-4);
@@ -196,7 +196,6 @@ function buildOutside(stage) {
       cam.fov = lerp(42, 40, k);
       cam.position.lerpVectors(V3(2.6, 3.6, 8.5), V3(0, UP_Y, 2.1), k * k * (1.4 - 0.4 * k));
       cam.lookAt(V(V3(0, 5.4, 0), V3(0, UP_Y, 0), k));
-      cam.position.lerp(V3(0, UP_Y, 2.1), 0);
       if (t < T.zoom0) { const kk = sstep(0, T.zoom0, t); cam.position.copy(V(V3(2.6, 3.6, 8.5), V3(2.4, 3.8, 8.0), kk)); cam.lookAt(0, 5.4, 0); }
     } else {
       const k = sstep(sh.a, sh.b, t);
@@ -211,13 +210,13 @@ function buildOutside(stage) {
 function buildInside(stage) {
   const scene = new THREE.Scene(); scene.background = new THREE.Color(0x1a1410);
   const cam = new THREE.PerspectiveCamera(52, W / H, 0.1, 100);
-  const sun = lights(scene, stage, { amb: 0.55, sun: 0.9, pos: [3, 14, 12], range: 7, env: 0.55 });
+  const sun = lights(scene, stage, { amb: 0.4, sun: 0.7, pos: [3, 14, 12], range: 7, env: 0.35 });
   const hemi = scene.children.find(o => o.isHemisphereLight);
 
   // 部屋
   const floorT = canvasTex(512, 512, (c, w, h) => { for (let i = 0; i < 8; i++) { c.fillStyle = i % 2 ? '#b98a5a' : '#ad7f51'; c.fillRect(0, i * h / 8, w, h / 8); c.fillStyle = 'rgba(60,35,15,.35)'; c.fillRect(0, i * h / 8, w, 3); c.fillRect(((i * 197) % w), i * h / 8, 3, h / 8); } }, [3, 3]);
   const floor = mesh(new THREE.PlaneGeometry(6.8, 14), M(0xffffff, { map: floorT, roughness: 0.7 }), false); floor.rotation.x = -Math.PI / 2; floor.position.z = 4; scene.add(floor);
-  const wallT = canvasTex(256, 256, (c, w, h) => { c.fillStyle = '#f1e4cc'; c.fillRect(0, 0, w, h); c.fillStyle = '#e8d8ba'; for (let x = 0; x < w; x += 32) c.fillRect(x, 0, 12, h); }, [4, 3]);
+  const wallT = canvasTex(256, 256, (c, w, h) => { c.fillStyle = '#c9a77c'; c.fillRect(0, 0, w, h); c.fillStyle = '#b8966b'; for (let x = 0; x < w; x += 32) c.fillRect(x, 0, 12, h); }, [4, 3]);
   const wallM = M(0xffffff, { map: wallT, roughness: 0.9 });
   const back = mesh(new THREE.PlaneGeometry(6.8, 7.4), wallM, false); back.position.set(0, 3.7, -3); scene.add(back);
   for (const s of [-1, 1]) { const w = mesh(new THREE.PlaneGeometry(14, 7.4), wallM, false); w.position.set(3.4 * s, 3.7, 4); w.rotation.y = -s * Math.PI / 2; scene.add(w); }
@@ -265,7 +264,7 @@ function buildInside(stage) {
   // 天井の電灯（昼）と回転灯（警報）
   const lampM = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff2d0, emissiveIntensity: 1.4 });
   const ceilLamp = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.7, 0.18, 24), lampM); ceilLamp.position.set(0.6, 7.3, 1.5); scene.add(ceilLamp);
-  const roomL = new THREE.PointLight(0xfff0d8, 30, 16, 1.2); roomL.position.set(0.6, 6.6, 1.5); scene.add(roomL);
+  const roomL = new THREE.PointLight(0xfff0d8, 10, 16, 1.2); roomL.position.set(0.6, 6.6, 1.5); scene.add(roomL);
   const beacon = new THREE.Group(); beacon.position.set(-1.2, 7.4, 0.6); scene.add(beacon);
   const bbase = mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.12, 20), M(0x333333), false); bbase.position.y = -0.06; beacon.add(bbase);
   const bdomeM = new THREE.MeshStandardMaterial({ color: 0xff3030, emissive: 0xff1010, emissiveIntensity: 0.3, transparent: true, opacity: 0.9 });
@@ -337,28 +336,29 @@ function buildInside(stage) {
   }
 
   // カメラ
-  const MAIN = { p: V3(3.0, 3.4, 6.4), l: V3(0.5, 3.1, -1.6), f: 52 };
+  const MAIN = { p: V3(3.0, 4.0, 11.5), l: V3(0.6, 3.7, -1.4), f: 50 };
   const shots = [
     { a: T.in, b: T.out1, ...MAIN },
     { a: T.in1, b: T.blink0, ...MAIN },
-    { a: T.blink0, b: T.out2, p: V3(2.2, 2.3, 3.6), l: V3(0.7, 1.8, -2.2), f: 50 },
-    { a: T.in2, b: T.blinkEnd, p: V3(2.2, 2.3, 3.6), l: V3(0.7, 1.8, -2.2), f: 50 },
+    { a: T.blink0, b: T.out2, p: V3(-1.6, 2.8, 5.6), l: V3(0.6, 2.2, -2.2), f: 50 },
+    { a: T.in2, b: T.blinkEnd, p: V3(-1.2, 3.0, 6.2), l: V3(0.7, 2.2, -2.2), f: 50 },
     { a: T.blinkEnd, b: T.btn0, ...MAIN },
-    { a: T.alarm0, b: T.night, p: V3(3.4, 3.6, 7.2), l: V3(0.5, 3.0, -1.2), f: 56 },
-    { a: T.inNight, b: T.outEnd, p: V3(2.4, 4.6, 4.6), l: V3(-0.9, 4.2, -2.2), f: 52 },
+    { a: T.alarm0, b: T.night, p: V3(3.4, 4.0, 11.5), l: V3(0.4, 3.7, -1.2), f: 50 },
+    { a: T.inNight, b: T.outEnd, p: V3(2.6, 4.8, 6.6), l: V3(-0.9, 4.4, -2.2), f: 50 },
   ];
 
   function update(t) {
     const night = t >= T.night ? 1 : 0;
     const alarm = inRange(t, T.alarm0, T.swap3 + 0.2) ? 1 : 0;
     const pulse = alarm * (0.5 + 0.5 * Math.sin(TAU * 2.5 * t));
-    hemi.intensity = night ? 0.3 : 0.55; hemi.color.setHex(night ? 0x8090c0 : 0xffffff);
-    sun.intensity = night ? 0.1 : 0.9;
-    roomL.intensity = night ? 0 : 30 * (1 - 0.5 * alarm); lampM.emissiveIntensity = night ? 0.05 : 1.4;
+    scene.environmentIntensity = night ? 0.06 : 0.35;
+    hemi.intensity = night ? 0.14 : 0.4; hemi.color.setHex(night ? 0x8090c0 : 0xffffff);
+    sun.intensity = night ? 0.08 : 0.7;
+    roomL.intensity = night ? 0 : 10 * (1 - 0.5 * alarm); lampM.emissiveIntensity = night ? 0.05 : 1.4;
     bulbM.emissiveIntensity = night ? 0.1 : 1.6;
     alarmL.intensity = 60 * pulse; bdomeM.emissiveIntensity = 0.3 + 3 * pulse; beacon.rotation.y = TAU * 2 * t;
     const L = lamp(t), on = [L.red, L.green];
-    wins.forEach((w, i) => { w.lm.emissiveIntensity = 0.04 + 1.8 * on[i]; w.pl.intensity = (night ? 18 : 12) * on[i]; });
+    wins.forEach((w, i) => { w.lm.emissiveIntensity = 0.04 + 1.0 * on[i]; w.pl.intensity = (night ? 10 : 6) * on[i]; });
 
     pose(red, redState(t)); pose(green, greenState(t));
 
@@ -383,11 +383,9 @@ function buildInside(stage) {
   }
   const anchors = { red: () => red.f.head.getWorldPosition(V3()).add(V3(0.2, 1.0, 0)) };
   const fast = t => (inRange(t, T.swap1, T.swap1End) || inRange(t, T.blink0, T.btn0) || inRange(t, T.alarm0, T.green3) ? 12 : 4);
-  return { scene, cam, update, samples: fast, bloom: t => (t >= T.night ? 0.6 : 0.4), anchors };
+  return { scene, cam, update, samples: fast, bloom: t => (t >= T.night ? 0.45 : 0.25), anchors };
 }
 
-// RoundedBoxGeometry の短縮
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 function RoundedBox(w, h, d) { return new RoundedBoxGeometry(w, h, d, 3, Math.min(w, h, d) * 0.45); }
 
 export default function ({ ui }) {

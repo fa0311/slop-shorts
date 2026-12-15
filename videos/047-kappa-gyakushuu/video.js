@@ -85,7 +85,7 @@ function buildBlack() {
 // ============ 場面2：昼の店。皿が次々取られ、かっぱ巻きだけ残る ============
 function buildShopDay(stage) {
   const scene = new THREE.Scene(); scene.background = new THREE.Color(0x24140f);
-  const cam = new THREE.PerspectiveCamera(50, W / H, 0.1, 200);
+  const cam = new THREE.PerspectiveCamera(45, W / H, 0.1, 200);
   lights(scene, stage, { amb: 0.5, sun: 1.5, pos: [5, 14, 7], range: 11, env: 0.3 });
   const warm = new THREE.PointLight(0xffb066, 14, 30); warm.position.set(0, 6, 0); scene.add(warm);
   addShop(scene);
@@ -100,7 +100,7 @@ function buildShopDay(stage) {
   const ORDER = [7, 4, 3, 5, 6, 1, 2];
   const kp = makeKappaPlate(RIMS[0]);
   const plates = TYPES.map((ty, i) => {
-    const g = i === 0 ? kp.g : plateWith(ty, RIMS[i]); g.scale.setScalar(1.6); scene.add(g);
+    const g = i === 0 ? kp.g : plateWith(ty, RIMS[i]); g.scale.setScalar(2.1); scene.add(g);
     const oi = ORDER.indexOf(i);
     return { g, off: i * TAU / 8, take: oi < 0 ? Infinity : TL.TAKE_T[oi] };
   });
@@ -108,11 +108,11 @@ function buildShopDay(stage) {
   const tmp = V3(), out = V3();
   function update(t) {
     plates.forEach(p => {
-      if (t < p.take) { const a = ang(p, t); ringPos(a, 1.02, p.g.position); p.g.rotation.y = -a; p.g.scale.setScalar(1.6); return; }
+      if (t < p.take) { const a = ang(p, t); ringPos(a, 1.02, p.g.position); p.g.rotation.y = -a; p.g.scale.setScalar(2.1); return; }
       const a = ang(p, p.take), k = sstep(p.take, p.take + 0.35, t);
       ringPos(a, 1.02, tmp); out.set(Math.cos(a) * 5.2, 2.4, Math.sin(a) * 5.2);
       p.g.position.lerpVectors(tmp, out, k); p.g.position.y += 0.6 * Math.sin(Math.PI * k);
-      p.g.scale.setScalar(1.6 * (1 - sstep(p.take + 0.3, p.take + 0.5, t)));
+      p.g.scale.setScalar(2.1 * (1 - sstep(p.take + 0.3, p.take + 0.5, t)));
     });
     guests.forEach(({ f, a }) => {
       let reach = 0;
@@ -128,7 +128,7 @@ function buildShopDay(stage) {
 // ============ 場面4：夜の閉店後の店。かっぱ巻きがこちらを向いて光る ============
 function buildNight(stage) {
   const scene = new THREE.Scene(); scene.background = new THREE.Color(0x0a1226);
-  const cam = new THREE.PerspectiveCamera(40, W / H, 0.1, 200);
+  const cam = new THREE.PerspectiveCamera(36, W / H, 0.1, 200);
   lights(scene, stage, { amb: 0.35, sun: 0.5, pos: [-4, 10, 6], range: 8, env: 0.15 });
   const moon = new THREE.PointLight(0x6f8cff, 10, 20); moon.position.set(-2, 4, 6); scene.add(moon);
   const gl = new THREE.PointLight(GREEN, 0, 8); gl.position.set(0, 1.6, 3.9); scene.add(gl);
@@ -149,7 +149,7 @@ function buildNight(stage) {
 // 1. レーンが逆回転する
 function buildReverse(stage) {
   const scene = new THREE.Scene(); scene.background = new THREE.Color(0x1a0505);
-  const cam = new THREE.PerspectiveCamera(50, W / H, 0.1, 200);
+  const cam = new THREE.PerspectiveCamera(46, W / H, 0.1, 200);
   lights(scene, stage, { amb: 0.35, sun: 0.6, env: 0.1 });
   const red = new THREE.PointLight(0xff3020, 30, 20); red.position.set(0, 4, 4); scene.add(red);
   addShop(scene, { wallColor: 0x3b1515 });
@@ -170,7 +170,7 @@ function counterScene(stage, bg) {
 }
 // 2. しょうゆ差しが倒れて黒い川になる
 function buildSoy(stage) {
-  const scene = counterScene(stage, 0x120a08), cam = new THREE.PerspectiveCamera(50, W / H, 0.1, 100);
+  const scene = counterScene(stage, 0x120a08), cam = new THREE.PerspectiveCamera(46, W / H, 0.1, 100);
   const gl = new THREE.PointLight(GREEN, 6, 6); gl.position.set(-1, 2, 2); scene.add(gl);
   const bottle = new THREE.Group(); bottle.position.set(-0.3, 1.0, 0); scene.add(bottle);
   const body = mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.55, 32), M(0x2a1a12, { roughness: 0.15, metalness: 0.1 })); body.position.y = 0.275; bottle.add(body);
@@ -188,7 +188,7 @@ function buildSoy(stage) {
 }
 // 3. 湯のみが割れる
 function buildCup(stage) {
-  const scene = counterScene(stage, 0x0e1220), cam = new THREE.PerspectiveCamera(50, W / H, 0.1, 100);
+  const scene = counterScene(stage, 0x0e1220), cam = new THREE.PerspectiveCamera(46, W / H, 0.1, 100);
   const gl = new THREE.PointLight(GREEN, 6, 6); gl.position.set(1, 2, 2); scene.add(gl);
   const cupM = new THREE.MeshStandardMaterial({ color: 0x6b8f71, roughness: 0.35, side: THREE.DoubleSide });
   const shards = Array.from({ length: 8 }, (_, i) => {
@@ -207,7 +207,7 @@ function buildCup(stage) {
 // 4. 板前が後ずさる
 function buildChef(stage) {
   const scene = new THREE.Scene(); scene.background = new THREE.Color(0x0b1224);
-  const cam = new THREE.PerspectiveCamera(45, W / H, 0.1, 100);
+  const cam = new THREE.PerspectiveCamera(41, W / H, 0.1, 100);
   lights(scene, stage, { amb: 0.3, sun: 0.4, env: 0.1 });
   const gl = new THREE.PointLight(GREEN, 40, 12); gl.position.set(0, 1.8, 3); scene.add(gl);
   const back = mesh(new THREE.PlaneGeometry(20, 12), M(0x3b2430), false); back.position.set(0, 4, -3); scene.add(back);
@@ -225,7 +225,7 @@ function buildChef(stage) {
 // 5. 巨大かっぱ巻きが屋根を突き破る
 function buildRoof(stage) {
   const scene = new THREE.Scene(); scene.background = new THREE.Color(0x0a1022);
-  const cam = new THREE.PerspectiveCamera(50, W / H, 0.1, 500);
+  const cam = new THREE.PerspectiveCamera(46, W / H, 0.1, 500);
   lights(scene, stage, { amb: 0.35, sun: 0.5, pos: [-6, 12, 10], range: 14, env: 0.1 });
   scene.add(makeStars(600, 3, 200));
   const ground = mesh(new THREE.PlaneGeometry(200, 200), M(0x2a2e38), false); ground.rotation.x = -Math.PI / 2; scene.add(ground);
@@ -265,7 +265,7 @@ function makeCrowd(n, seed) {
 function buildCity(stage) {
   const scene = new THREE.Scene(); scene.background = new THREE.Color(0x0c1430);
   scene.fog = new THREE.Fog(0x0c1430, 140, 320);
-  const cam = new THREE.PerspectiveCamera(50, W / H, 0.5, 600);
+  const cam = new THREE.PerspectiveCamera(44, W / H, 0.5, 600);
   lights(scene, stage, { amb: 0.6, sun: 1.2, pos: [-20, 40, 60], range: 80, env: 0.25 });
   scene.add(makeStars(800, 9, 400));
   const ground = mesh(new THREE.PlaneGeometry(400, 400), M(0x2a2e38, { roughness: 1 }), false); ground.rotation.x = -Math.PI / 2; scene.add(ground);
@@ -301,7 +301,7 @@ function buildCity(stage) {
 // ============ 場面9：子どもがひょいと取る ============
 function buildEnd(stage) {
   const scene = new THREE.Scene(); scene.background = new THREE.Color(0x24140f);
-  const cam = new THREE.PerspectiveCamera(60, W / H, 0.1, 200);
+  const cam = new THREE.PerspectiveCamera(54, W / H, 0.1, 200);
   lights(scene, stage, { amb: 0.5, sun: 1.5, pos: [-5, 14, -7], range: 11, env: 0.3 });
   const warm = new THREE.PointLight(0xffb066, 14, 30); warm.position.set(0, 6, 2); scene.add(warm);
   const gl = new THREE.PointLight(GREEN, 4, 5); gl.position.set(0, 1.6, 2.4); scene.add(gl);
@@ -314,17 +314,17 @@ function buildEnd(stage) {
   const hand = new THREE.Object3D(); hand.position.y = -0.95; kid.armR.add(hand);
   const lane = V3(), hold = V3();
   function update(t) {
-    const a = Math.PI / 2 + 0.15 - 0.1 * (Math.min(t, TL.GRAB_T) - CUT.end);
+    const a = Math.PI / 2 + 0.05 - 0.1 * (Math.min(t, TL.GRAB_T) - CUT.end);
     ringPos(a, 1.02, lane);
     const reach = sstep(TL.REACH_T, TL.GRAB_T, t), back = sstep(TL.GRAB_T, TL.GRAB_T + 0.3, t);
     kid.armR.rotation.x = -0.4 - 1.1 * reach + 0.5 * back; kid.inner.rotation.x = 0.25 * reach - 0.2 * back; kid.head.rotation.x = -0.35 * (1 - back);
     const joy = back; kid.eyes.forEach(e => e.scale.set(1 + 0.25 * joy, 1 + 0.25 * joy, 1)); kid.mouth.scale.set(1 + joy, 0.5 + 1.5 * joy, 0.4);
     kid.g.updateMatrixWorld(true); hand.getWorldPosition(hold); hold.y -= 0.25;
-    kp.g.position.lerpVectors(lane, hold, sstep(TL.GRAB_T, TL.GRAB_T + 0.15, t)); kp.g.rotation.y = -a;
-    const glow = 3 * (1 - sstep(TL.GRAB_T, TL.GRAB_T + 0.15, t));
-    kp.k.set(1 - sstep(TL.GRAB_T + 0.05, TL.GRAB_T + 0.3, t), glow, -1); gl.intensity = 1.5 * glow;
+    kp.g.position.lerpVectors(lane, hold, sstep(TL.GRAB_T, TL.GRAB_T + 0.15, t));
+    const glow = 1.6 * (1 - sstep(TL.GRAB_T, TL.GRAB_T + 0.15, t));
+    kp.k.set(1 - sstep(TL.GRAB_T + 0.05, TL.GRAB_T + 0.3, t), glow, -1); gl.intensity = 0.25 * glow;
     const k = sstep(CUT.end, TL.DUR, t);
-    cam.position.set(-0.2, 2.6, 0.4).lerp(V3(0.4, 1.4, 3.6), 0.04 * k); cam.lookAt(0.4, 1.4, 3.6);
+    cam.position.set(-0.3, 2.9, -0.3).lerp(V3(0.4, 1.4, 3.6), 0.04 * k); cam.lookAt(0.4, 1.4, 3.6);
   }
   return { scene, cam, update, samples: () => 8, bloom: () => 0.3 };
 }
@@ -332,8 +332,8 @@ function buildEnd(stage) {
 // ============ 自前の文字（黒帯・カードの字） ============
 function createText(ui) {
   const root = document.getElementById('ui');
-  const bar = top => { const e = document.createElement('div'); e.style.cssText = `position:absolute;left:0;width:1080px;height:250px;top:${top}px;background:#000;`; root.prepend(e); };
-  bar(0); bar(1670);
+  const bar = top => { const e = document.createElement('div'); e.style.cssText = `position:absolute;left:0;width:1080px;height:200px;top:${top}px;background:#000;`; root.prepend(e); };
+  bar(0); bar(1720);
   const mk = css => { const e = document.createElement('div'); e.className = 't'; e.style.cssText = `left:540px;font-family:${SERIF};font-weight:bold;-webkit-text-stroke:0;color:#fff;text-shadow:0 0 30px rgba(255,255,255,.35);will-change:transform;opacity:0;` + css; root.appendChild(e); return e; };
   const card = mk('top:960px;letter-spacing:.08em;'), sub = mk('top:1335px;font-size:80px;letter-spacing:.1em;');
   // 題名は ui.title の要素を明朝・中央に直して使う

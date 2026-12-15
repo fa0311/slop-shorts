@@ -10,7 +10,7 @@ export const meta = { title: '赤いボールは止まれない', duration: TL.D
 
 const FONT = '"Noto Sans CJK JP"';
 const ANCHOR = { x: 540, y: 820 };   // ボールを置く画面の位置（下に次の物が見える）
-const DROP_ACC = 4000;
+const DROP_ACC = 6000;
 const ZOOM = 1.2;                     // 世界 1px を画面 1.2px で描く                // 受け皿ごと落ちる加速度（px/秒²）
 
 export default function ({ ui }) {
@@ -65,7 +65,8 @@ export default function ({ ui }) {
     const L = Math.hypot(s.x2 - s.x1, s.y2 - s.y1), a = Math.atan2(s.y2 - s.y1, s.x2 - s.x1);
     ctx.save(); ctx.translate((s.x1 + s.x2) / 2, (s.y1 + s.y2) / 2); ctx.rotate(a);
     const h = s.th;
-    if (s.kind === 'plate') { // 皿（横から見た形）：白い皿に青い線、下に高台
+    if (s.kind === 'plate') { // 皿（横から見た形）：白い皿に青い線、高台は重力（+x）の側
+      if (-Math.sin(a) < 0) ctx.scale(1, -1);
       ctx.fillStyle = '#f3f1ea'; ctx.strokeStyle = '#2b2b2b'; ctx.lineWidth = 4;
       ctx.beginPath(); ctx.moveTo(-L / 2, -h / 2); ctx.quadraticCurveTo(0, h / 2 - 2, L / 2, -h / 2); ctx.lineTo(L / 2 - 14, h / 2 - 4); ctx.quadraticCurveTo(0, h / 2 + 10, -L / 2 + 14, h / 2 - 4); ctx.closePath(); ctx.fill(); ctx.stroke();
       ctx.strokeStyle = '#2f62c9'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(-L / 2 + 10, -h / 2 + 5); ctx.quadraticCurveTo(0, h / 2 - 4, L / 2 - 10, -h / 2 + 5); ctx.stroke();
@@ -85,7 +86,7 @@ export default function ({ ui }) {
   function drawPeg(p) {
     if (p.kind === 'maki') { // かっぱ巻き（断面）：のり・ごはん・きゅうり
       circle(p.x, p.y, p.r, '#14181a');
-      circle(p.x, p.y, p.r * 0.84, '#fbfaf4');
+      circle(p.x, p.y, p.r * 0.8, '#fbfaf4');
       const gr = rng(Math.round(p.x * 7 + p.y));
       for (let i = 0; i < 9; i++) { const a = gr() * TAU, d = p.r * (0.45 + 0.3 * gr()); ctx.fillStyle = '#e2ded0'; ctx.beginPath(); ctx.ellipse(p.x + d * Math.cos(a), p.y + d * Math.sin(a), 4, 2.4, a, 0, TAU); ctx.fill(); }
       circle(p.x, p.y, p.r * 0.34, '#2f8a2f'); circle(p.x, p.y, p.r * 0.22, '#8fd46a');
@@ -194,7 +195,7 @@ export default function ({ ui }) {
     const flag1 = ev.enter1 === null ? 0 : t < TL.OPEN1 ? 0.55 * sstep(ev.enter1, TL.OPEN1, t) : 0.55 * (1 - sstep(TL.OPEN1, TL.OPEN1 + 0.35, t));
     drawGoal({ x: CUP1.x, y: CUP1.floor, flag: flag1, open: sstep(TL.OPEN1, TL.OPEN1 + 0.25, t) });
     drawGoal({ x: CUP2.x, y: CUP2.floor, flag: ev.enter2 === null ? 0 : sstep(ev.enter2, ev.enter2 + 0.6, t) });
-    drawGoal({ x: CUP3.x + drop, y: CUP3.y, ang: -Math.PI / 2, scale: 1, flag: sstep(TL.FLAG3.from, TL.FLAG3.to, t) });
+    drawGoal({ x: CUP3.x + drop, y: CUP3.y, ang: -Math.PI / 2, scale: 1.8, flag: sstep(TL.FLAG3.from, TL.FLAG3.to, t) });
 
     // 赤が縁ではねる
     if (ev.rim !== null && t >= ev.rim && t < ev.rim + 0.35) {

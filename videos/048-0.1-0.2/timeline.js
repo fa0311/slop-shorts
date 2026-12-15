@@ -22,7 +22,7 @@ export const FLY01 = [12.6, 12.85, 13.1, 13.35, 13.6, 13.85, 14.1, 14.35]; // �
 export const FLY_DUR = 0.3;
 
 // ⑤2進数が黒板から流れ出る
-export const STREAM = [14.2, 17.2], STREAM_RATE = 14;   // 1秒に14文字
+export const STREAM = [14.2, 17.2], STREAM_RATE = 10;   // 1秒に10文字
 
 // ⑥切り上げ。粒が残る
 export const SNAP1 = 18.6;            // だいたい 0.1 にして、粒1つ

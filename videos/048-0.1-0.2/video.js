@@ -22,10 +22,10 @@ const SENSEI = TL.VOICE[0][3], PCV = TL.VOICE[1][3];
 const BOARD = { x0: -3.6, x1: 5.6, y0: 2.6, y1: 6.2, z: -3.9 };    // 黒板
 const STRIP = { x0: -3.6, x1: 16.4 };                              // 字を書く透明な板（黒板の右へはみ出す）
 const DESK_TOP = 1.6;
-const CAKE = V3(-0.3, DESK_TOP + 0.03, 0.15), CAKE_R = 0.85;
-const PLATE1 = V3(1.25, DESK_TOP, 0.4), PLATE2 = V3(2.6, DESK_TOP, 0.4);
+const CAKE = V3(-0.1, DESK_TOP + 0.03, 0.15), CAKE_R = 0.85;
+const PLATE1 = V3(1.35, DESK_TOP, 0.4), PLATE2 = V3(2.68, DESK_TOP, 0.4);
 const PC_POS = V3(2.35, DESK_TOP, -0.62), PC_ROT = -0.2;
-const TEACHER = V3(-2.15, 0, -0.45);
+const TEACHER = V3(-1.65, 0, -1.35);
 
 // ============ ケーキ ============
 // 扇形の層（スポンジ・ジャム・スポンジ・クリーム）。角度 0 から len まで。原点が扇の要
@@ -132,8 +132,8 @@ function boardState(t) {
   const nD = Math.floor(clamp(t - TL.THIRD[0], 0, 99) * TL.STREAM_RATE);
   return {
     title: t < SHOT.human, split: t >= SHOT.human,
-    leftB: t >= TL.SLICE, rightA: t >= SHOT.half, frac: TL.HALVES.filter(h => t >= h).length,
-    c: t >= TL.STREAM[0] ? nC : -1, d: t >= TL.THIRD[0] ? nD : -1,
+    leftB: t >= TL.SLICE, rightA: t >= SHOT.half,
+    c: t >= TL.STREAM[0] && t < SHOT.third ? nC : -1, d: t >= TL.THIRD[0] ? nD : -1,
   };
 }
 const SW = 4096, SPU = SW / (STRIP.x1 - STRIP.x0), SH = Math.round((BOARD.y1 - BOARD.y0) * SPU);
@@ -143,24 +143,23 @@ const ROW = { a: 5.6, b: 4.75, c: 3.85, d: 3.0 };
 const C_X0 = 1.25, D_X0 = -3.35;
 const C_PRE = '0.1 = 0.', D_PRE = '1/3 = 0.';
 // 書いている先の x（カメラが追う）
-export const headC = t => C_X0 + ADV * (C_PRE.length + clamp(t - TL.STREAM[0], 0, 99) * TL.STREAM_RATE);
-export const headD = t => D_X0 + ADV * (D_PRE.length + clamp(t - TL.THIRD[0], 0, 99) * TL.STREAM_RATE);
+const headC = t => C_X0 + ADV * (C_PRE.length + clamp(t - TL.STREAM[0], 0, 99) * TL.STREAM_RATE);
+const headD = t => D_X0 + ADV * (D_PRE.length + clamp(t - TL.THIRD[0], 0, 99) * TL.STREAM_RATE);
 function drawBoard(g, s) {
   g.clearRect(0, 0, SW, SH);
   g.fillStyle = '#f6f3e8'; g.strokeStyle = '#f6f3e8'; g.shadowColor = 'rgba(255,255,255,.35)'; g.shadowBlur = 6;
   g.textBaseline = 'middle';
   const txt = (str, x, y, px, font = SANS, align = 'left') => { g.font = `bold ${px}px ${font}`; g.textAlign = align; g.fillText(str, sx(x), sy(y)); };
-  const cut = (str, x, y, n) => { g.font = `bold ${STREAM_PX}px ${MONO}`; g.textAlign = 'left'; const full = str.slice(0, n); g.fillText(full, sx(x), sy(y)); };
+  const cut = (str, x, y, n) => { g.font = `bold ${STREAM_PX}px ${MONO}`; g.textAlign = 'left'; const full = str.slice(0, n); g.save(); g.shadowBlur = 0; g.lineWidth = 22; g.strokeStyle = '#173b2c'; g.lineJoin = 'round'; g.strokeText(full, sx(x), sy(y)); g.restore(); g.fillText(full, sx(x), sy(y)); };
   if (s.title) txt('0.1 + 0.2 = ?', 1.0, 4.4, 1.15 * SPU, SANS, 'center');
   if (s.split) {
     g.lineWidth = 10; g.beginPath(); g.moveTo(sx(1.0), sy(6.0)); g.lineTo(sx(1.0), sy(4.3)); g.stroke();
     txt('人間：10に分ける', -3.35, ROW.a, 0.5 * SPU);
     if (s.leftB) txt('0.1 ＝ 1切れ', -3.35, ROW.b, 0.55 * SPU);
   }
-  if (s.rightA) txt('パソコン：半分に分ける', 1.25, ROW.a, 0.4 * SPU);
-  if (s.frac > 0) txt(['1/2', '1/4', '1/8', '1/16'].slice(0, s.frac).join(' → '), 1.25, ROW.b, 0.46 * SPU, MONO);
+  if (s.rightA) { txt('パソコン：', 1.25, ROW.a, 0.5 * SPU); txt('半分に分ける', 1.25, ROW.b, 0.55 * SPU); }
   if (s.c >= 0) cut(C_PRE + BIN01, C_X0, ROW.c, C_PRE.length + s.c);
-  if (s.d >= 0) cut(D_PRE + THIRDS, D_X0, ROW.d, D_PRE.length + s.d);
+  if (s.d >= 0) cut(D_PRE + THIRDS, D_X0, ROW.c, D_PRE.length + s.d);
 }
 
 // ============ 教室 ============
@@ -184,6 +183,16 @@ function buildClass(stage) {
   box(bw + 0.3, 0.15, 0.12, wood, bcx, BOARD.y1 + 0.07, BOARD.z, scene); box(bw + 0.3, 0.15, 0.12, wood, bcx, BOARD.y0 - 0.07, BOARD.z, scene);
   for (const x of [BOARD.x0 - 0.08, BOARD.x1 + 0.08]) box(0.15, bh + 0.3, 0.12, wood, x, bcy, BOARD.z, scene);
   box(bw, 0.06, 0.25, wood, bcx, BOARD.y0 - 0.12, BOARD.z + 0.12, scene);
+  // 黒板の右の壁：窓と時計
+  const sky = canvasTex(512, 512, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#7cc4ff'); gr.addColorStop(1, '#d8f0ff'); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.fillStyle = '#ffffff'; for (const [x, y, r] of [[120, 150, 60], [190, 140, 70], [260, 160, 50], [380, 330, 55], [440, 320, 45]]) { g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); } g.fillStyle = '#5aa05a'; g.fillRect(0, h - 90, w, 90); });
+  for (const wx of [8.6, 12.4]) {
+    const win = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 3.6), new THREE.MeshBasicMaterial({ map: sky })); win.position.set(wx, 4.4, -4.02); scene.add(win);
+    const fm = M(0xf4f4f4, { roughness: 0.5 });
+    for (const dy of [-1.8, 1.8]) box(3.4, 0.15, 0.1, fm, wx, 4.4 + dy, -3.98, scene, false);
+    for (const dx of [-1.6, 0, 1.6]) box(0.15, 3.75, 0.1, fm, wx + dx, 4.4, -3.98, scene, false);
+  }
+  const clock = canvasTex(256, 256, (g, w) => { g.fillStyle = '#fff'; g.beginPath(); g.arc(w / 2, w / 2, 120, 0, TAU); g.fill(); g.lineWidth = 12; g.strokeStyle = '#333'; g.stroke(); g.lineWidth = 10; g.beginPath(); g.moveTo(128, 128); g.lineTo(128, 50); g.moveTo(128, 128); g.lineTo(180, 150); g.stroke(); });
+  const clk = new THREE.Mesh(new THREE.CircleGeometry(0.55, 32), new THREE.MeshBasicMaterial({ map: clock })); clk.position.set(6.6, 6.9, -4.0); scene.add(clk);
   // 字を書く透明な板
   const cv = document.createElement('canvas'); cv.width = SW; cv.height = SH;
   const btex = new THREE.CanvasTexture(cv); btex.colorSpace = THREE.SRGBColorSpace; btex.anisotropy = 8;
@@ -199,8 +208,8 @@ function buildClass(stage) {
   const hs = Array.from({ length: 10 }, (_, i) => { const s = makeSlice(TAU / 10); s.rotation.y = i * TAU / 10; human.add(s); return s; });
   const plateH = makePlate(0x6fa8dc); plateH.scale.setScalar(2.6); plateH.position.set(CAKE.x, DESK_TOP, CAKE.z); scene.add(plateH);
   // パソコンのケーキ（半分、また半分…）。かけら j は 1/2^j
-  const NB = 13, bin = new THREE.Group(); bin.position.copy(CAKE); scene.add(bin);
-  const bstart = j => TAU * (1 - 2 ** -(j - 1)) + 90 * DEG, blen = j => TAU * 2 ** -j;
+  const NB = 13;
+  const bstart = j => TAU * (1 - 2 ** -(j - 1)), blen = j => TAU * 2 ** -j;
   const bs = [null]; for (let j = 1; j <= NB; j++) { const s = makeSlice(blen(j)); scene.add(s); bs.push(s); }
   // 皿2枚と、目標の形（うすい白）
   for (const p of [PLATE1, PLATE2]) { const pl = makePlate(0xf5b301); pl.scale.setScalar(1.6); pl.position.copy(p); scene.add(pl); }
@@ -213,7 +222,7 @@ function buildClass(stage) {
   // 余りの粒
   const grainM = M(0xff3d8b, { roughness: 0.3, emissive: 0xff3d8b, emissiveIntensity: 0.35 });
   const grains = [0, 1].map(() => { const m = mesh(new THREE.SphereGeometry(0.09, 20, 14), grainM); scene.add(m); return m; });
-  const G1 = V3(0.42, DESK_TOP + 0.09, 0.8), G2 = V3(3.45, DESK_TOP + 0.09, 0.8), GS = V3(2.05, DESK_TOP + 0.09, 0.85);
+  const G1 = V3(0.62, DESK_TOP + 0.09, 0.8), G2 = V3(3.45, DESK_TOP + 0.09, 0.8), GS = V3(2.1, DESK_TOP + 0.09, 0.85);
   // パソコン
   const pc = makePC(); pc.g.position.copy(PC_POS); pc.g.rotation.y = PC_ROT; scene.add(pc.g);
   // 先生（髪とスカート）
@@ -310,25 +319,26 @@ function buildClass(stage) {
   const pcFront = (d, up) => { const c = PC_POS.clone().add(V3(0, 1.15, 0)); return [c.clone().addScaledVector(V3(Math.sin(PC_ROT), 0, Math.cos(PC_ROT)), d).add(V3(0, up, 0)), c]; };
   function camAt(t) {
     let p, l, fov = 45;
-    if (t < SHOT.pc) { const k = 0.04 * t / SHOT.pc; p = V3(0.7, 4.3, 13.6 * (1 - k)); l = V3(0.7, 3.2, 0); }
+    if (t < SHOT.pc) { const k = 0.04 * t / SHOT.pc; p = V3(0.55, 4.0, 12.6 * (1 - k)); l = V3(0.55, 3.0, 0); }
     else if (t < SHOT.teach) { const k = sstep(SHOT.pc, SHOT.teach, t); [p, l] = pcFront(lerp(5.4, 4.5, k), 0.35); }
     else if (t < SHOT.human) {
       const hd = tch.head.getWorldPosition(V3()); const k = sstep(SHOT.teach, SHOT.human, t);
       p = hd.clone().add(V3(0.9, 0.2, lerp(3.2, 2.9, k))); l = hd.clone().add(V3(0, -0.15, 0));
     }
     else if (t < SHOT.half) { const k = 0.3 * sstep(SHOT.human, SHOT.half, t); p = V3(-1.15, 4.9, 8.2 - k); l = V3(-1.15, 3.35, -1.0); }
-    else if (t < SHOT.stream) { const k = 0.3 * sstep(SHOT.half, SHOT.stream, t); p = V3(1.4, 5.0, 8.9 - k); l = V3(1.4, 3.3, -1.0); fov = 50; }
-    else if (t < SHOT.plate) { const x = Math.max(3.0, headC(t) - 1.4); p = V3(x, 4.5, 7.0); l = V3(x, 3.9, BOARD.z); }
-    else if (t < SHOT.third) { const k = 0.4 * sstep(SHOT.plate, SHOT.third, t); p = V3(1.9, 4.7, 6.4 - k); l = V3(1.9, 2.0, 0.3); }
-    else if (t < SHOT.wide) { const x = Math.max(-1.0, headD(t) - 1.4); p = V3(x, 4.2, 7.0); l = V3(x, 3.6, BOARD.z); }
-    else { const k = 0.4 * sstep(SHOT.wide, TL.DUR, t); p = V3(0.9, 4.3, 12.8 - k); l = V3(0.9, 3.3, 0); }
+    else if (t < SHOT.stream) { const k = 0.3 * sstep(SHOT.half, SHOT.stream, t); p = V3(1.0, 4.3, 8.6 - k); l = V3(1.0, 2.9, -1.0); fov = 50; }
+    else if (t < SHOT.plate) { const x = lerp(3.0, 6.0, sstep(SHOT.stream + 0.6, SHOT.plate, t)); p = V3(x, 4.7, 9.6); l = V3(x, 3.7, BOARD.z); }
+    else if (t < SHOT.third) { const k = 0.4 * sstep(SHOT.plate, SHOT.third, t); p = V3(1.8, 4.9, 7.3 - k); l = V3(1.8, 2.0, 0.3); }
+    else if (t < SHOT.wide) { const x = lerp(-0.6, 3.6, sstep(SHOT.third + 0.3, SHOT.wide, t)); p = V3(x, 4.7, 9.6); l = V3(x, 3.7, BOARD.z); }
+    else { const k = 0.4 * sstep(SHOT.wide, TL.DUR, t); p = V3(0.6, 3.9, 11.2 - k); l = V3(0.6, 3.0, 0); }
     if (cam.fov !== fov) { cam.fov = fov; cam.updateProjectionMatrix(); }
     cam.position.copy(p); cam.lookAt(l);
   }
   const moving = t => (t >= TL.FLY01[0] && t < TL.SNAP1 + 0.6) || (t >= TL.FLY02[0] && t < TL.SUM[1] + 0.3) || (t >= TL.HALVES[0] && t < TL.HALVES[3] + 0.3) || (t >= TL.SLICE && t < TL.SLICE + 0.5);
   const anchors = {
     grain: () => grains[0].getWorldPosition(V3()),
-    w1: () => (t => t)(fill1.getWorldPosition(V3()).addScaledVector(dirOf(fill1.rotation.y + L1 / 2), 0.45).add(V3(0, 1.0, 0))),
+    frac: j => bs[j].getWorldPosition(V3()).addScaledVector(dirOf(bs[j].rotation.y + blen(j) / 2), [0.45, 0.75, 1.05, 1.25][j - 1] * CAKE_R).add(V3(0, [0.75, 0.6, 0.6, 0.6][j - 1], 0)),
+    w1: () => fill1.getWorldPosition(V3()).addScaledVector(dirOf(fill1.rotation.y + L1 / 2), 0.45).add(V3(0, 1.0, 0)),
     w2: () => fill2.getWorldPosition(V3()).addScaledVector(dirOf(fill2.rotation.y + L2 / 2), 0.45).add(V3(0, 1.0, 0)),
     w3: () => apS.clone().addScaledVector(dirOf(A1S + (L1 + L2) / 2), 0.45).add(V3(0, 1.0, 0)),
   };
@@ -340,15 +350,22 @@ function createText() {
   const root = document.getElementById('ui');
   const mk = css => { const e = document.createElement('div'); e.className = 't'; e.style.cssText = 'opacity:0;will-change:transform;' + css; root.appendChild(e); return e; };
   const sub = mk('left:540px;top:1470px;font-size:62px;-webkit-text-stroke:12px #000;transform:translate(-50%,-50%);');
+  const fracs = ['1/2', '1/4', '1/8', '1/16'].map(f => { const e = mk('font-size:62px;color:#ffe033;-webkit-text-stroke:14px #000;font-family:"Liberation Mono",monospace;font-weight:700;'); e.textContent = f; return e; });
   const labels = [0, 1, 2].map(() => mk('font-size:96px;color:#ffe033;-webkit-text-stroke:16px #000;font-family:"Liberation Mono",monospace;font-weight:700;'));
   const arrowTxt = mk('font-size:66px;color:#ff6fa8;-webkit-text-stroke:12px #000;font-family:"Liberation Mono",monospace;font-weight:700;');
-  const shaft = document.createElement('div'); shaft.style.cssText = 'position:absolute;opacity:0;width:22px;background:#ff6fa8;border:6px solid #000;border-bottom:0;'; root.appendChild(shaft);
-  const head = document.createElement('div'); head.style.cssText = 'position:absolute;opacity:0;width:0;height:0;border-left:40px solid transparent;border-right:40px solid transparent;border-top:56px solid #ff6fa8;filter:drop-shadow(0 0 0 #000) drop-shadow(0 6px 0 #000);'; root.appendChild(head);
+  const shaft = document.createElement('div'); shaft.style.cssText = 'position:absolute;opacity:0;width:22px;background:#ff6fa8;border:6px solid #000;border-top:0;'; root.appendChild(shaft);
+  const head = document.createElement('div'); head.style.cssText = 'position:absolute;opacity:0;width:0;height:0;border-left:40px solid transparent;border-right:40px solid transparent;border-bottom:56px solid #ff6fa8;filter:drop-shadow(0 -6px 0 #000);'; root.appendChild(head);
   const proj = (v, cam) => { const p = v.clone().project(cam); return [(p.x + 1) / 2 * W, (1 - p.y) / 2 * H]; };
   return function draw(t, sc) {
     const v = TL.VOICE.find(x => t >= x[0] && t < x[0] + Math.max(x[4], 1.2) + 0.25);
     sub.style.opacity = v ? 1 : 0;
     if (v) { sub.innerHTML = v[1]; sub.style.color = v[3] === SENSEI ? '#ffd2e1' : '#c8ffc0'; }
+    // 半分ずつのかけらの分数
+    fracs.forEach((e, i) => {
+      const t0 = TL.HALVES[i], on = t >= t0 && t < SHOT.stream; e.style.opacity = on ? 1 : 0; if (!on) return;
+      const [x, y] = proj(sc.anchors.frac(i + 1), sc.cam); e.style.left = x + 'px'; e.style.top = y + 'px';
+      e.style.transform = `translate(-50%,-50%) scale(${1 + 0.5 * Math.exp(-(t - t0) * 14)})`;
+    });
     // 皿の数字
     const show = [
       [t >= TL.SNAP1 && t < TL.SUM[0] && t < SHOT.third, '0.1', sc.anchors.w1, TL.SNAP1],
@@ -364,12 +381,12 @@ function createText() {
     const on = t >= TL.ARROW[0] && t < TL.ARROW[1];
     for (const e of [arrowTxt, shaft, head]) e.style.opacity = on ? 1 : 0;
     if (on) {
-      const [gx, gy] = proj(sc.anchors.grain(), sc.cam), top = gy - 330, tipY = gy - 60;
+      const [gx, gy] = proj(sc.anchors.grain(), sc.cam), top = gy + 330, tipY = gy + 60;
       arrowTxt.textContent = '0.00000000000000004';
       arrowTxt.style.left = clamp(gx, 380, 700) + 'px'; arrowTxt.style.top = top + 'px';
-      arrowTxt.style.transform = `translate(-50%,-100%) scale(${1 + 0.4 * Math.exp(-(t - TL.ARROW[0]) * 14)})`;
-      shaft.style.left = (gx - 17) + 'px'; shaft.style.top = (top + 10) + 'px'; shaft.style.height = (tipY - 56 - top - 10) + 'px';
-      head.style.left = (gx - 40) + 'px'; head.style.top = (tipY - 56) + 'px';
+      arrowTxt.style.transform = `translate(-50%,0) scale(${1 + 0.4 * Math.exp(-(t - TL.ARROW[0]) * 14)})`;
+      shaft.style.left = (gx - 17) + 'px'; shaft.style.top = (tipY + 50) + 'px'; shaft.style.height = (top - 10 - tipY - 50) + 'px';
+      head.style.left = (gx - 40) + 'px'; head.style.top = tipY + 'px';
     }
   };
 }
