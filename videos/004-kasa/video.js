@@ -87,13 +87,14 @@ async function buildCity(stage) {
   const cam = new THREE.PerspectiveCamera(50, W / H, 1, 6000); cam.up.set(0, 0, -1);
   lights(scene, stage, { amb: 0.5, sun: 1.5, range: 10 });
   const floor = mesh(new THREE.PlaneGeometry(4000, 4000), M(0x6f7c8a), false); floor.rotation.x = -Math.PI / 2; scene.add(floor);
-  // 隠し絵は粗く、並びも不ぞろいにする（20×30 = 600本。位置と大きさをばらつかせ、色は4段階に丸める）
-  const C = 20, R = 30, N = C * R, SP = 7.2, umbs = instances(new THREE.ConeGeometry(1.0, 0.45, 6), N); scene.add(umbs);
-  const q = v => Math.min(255, Math.round(v / 85) * 85);
-  paint(umbs, (await cityColors(C, R)).map(c => (q(c >> 16 & 255) << 16) | (q(c >> 8 & 255) << 8) | q(c & 255)));
+  // 隠し絵は粗く、並びも不ぞろいにする（34×34 = 1156本）。色は4色だけに丸める（顔・服と髪・ブラインド・壁）
+  const C = 34, R = 34, N = C * R, SP = 4.3, umbs = instances(new THREE.ConeGeometry(1.0, 0.45, 6), N); scene.add(umbs);
+  const PAL = [0xa1736b, 0x3e343f, 0x979f9b, 0xc9bfb6], ch = c => [c >> 16 & 255, c >> 8 & 255, c & 255];
+  const near = c => { const [r0, g0, b0] = ch(c); let best = PAL[0], bd = 1e9; for (const p of PAL) { const [r1, g1, b1] = ch(p), d = (r0 - r1) ** 2 + (g0 - g1) ** 2 + (b0 - b1) ** 2; if (d < bd) { bd = d; best = p; } } return best; };
+  paint(umbs, (await cityColors(C, R)).map(near));
   const jr = rng(12);
-  const pos = Array.from({ length: N }, (_, i) => [((i % C) - (C - 1) / 2) * SP + (jr() - 0.5) * 5, (Math.floor(i / C) - (R - 1) / 2) * SP + (jr() - 0.5) * 5]);
-  const size = pos.map(() => 2.6 + jr() * 1.6);
+  const pos = Array.from({ length: N }, (_, i) => [((i % C) - (C - 1) / 2) * SP + (jr() - 0.5) * 3, (Math.floor(i / C) - (R - 1) / 2) * SP + (jr() - 0.5) * 3]);
+  const size = pos.map(() => 2.5 + jr() * 1.0);
   const r = rng(9), at = pos.map(() => TL.CITY.start + TL.CITY.spread * r());
   function update(t) {
     for (let i = 0; i < N; i++) setAt(umbs, i, P.set(pos[i][0], 2.225 + i % 7 * 0.2, pos[i][1]), grow(t, at[i]) * size[i]);
