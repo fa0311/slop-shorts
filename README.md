@@ -36,3 +36,7 @@ Chrome（`/usr/bin/google-chrome`、`CHROME` で変更可）、ffmpeg、日本�
 
 安いモデルに「面白くして」とは頼みません。何秒に何が起き、どの部品をどの数値で置くかを台本に書き切ります。
 理由と経緯は `docs/requirements.md` と `docs/knowhow.md` にあります。
+
+## 声について
+
+読み上げの声は [VOICEVOX](https://voicevox.hiroshiba.jp/) で作っています（VOICEVOX:ずんだもん、VOICEVOX:四国めたん、VOICEVOX:春日部つむぎ、VOICEVOX:雨晴はう）。使い方は `docs/voice.md` にあります。

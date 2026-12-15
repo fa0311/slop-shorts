@@ -23,6 +23,8 @@ export default function (s) {
   // 和音は終わりで弱めず、途中でぶつっと切る（s.pad は最後の 0.3 秒で弱まるので、式で書く）
   const [fs, v] = TL.END_CHORD;
   s.add(CUT.s4, CUT.end - CUT.s4, x => v * Math.min(1, x / 0.05) * fs.reduce((a, f) => a + Math.sin(2 * Math.PI * f * x), 0));
+  // 読み上げ（VOICEVOX:ずんだもん）
+  for (const [t, text, o] of TL.VOICE) s.say(t, text, o);
   // 17.4 秒以降を無音にする（チーンの余韻も切る）
   s.out.fill(0, Math.round(CUT.end * 44100));
 }
