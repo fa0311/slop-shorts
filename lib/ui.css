@@ -1,0 +1,24 @@
+html,body{margin:0;background:#000;width:1080px;height:1920px;overflow:hidden}
+canvas#c{display:block;position:absolute;left:0;top:0}
+#stage2d{position:absolute;inset:0}
+#ui{position:absolute;inset:0}
+.t{position:absolute;font-family:"Noto Sans CJK JP",sans-serif;font-weight:900;color:#fff;white-space:nowrap;-webkit-text-stroke:16px #000;paint-order:stroke fill;line-height:1.15;text-align:center;opacity:0}
+.title{left:50%;top:104px;font-size:88px;transform-origin:50% 50%}
+.title b{color:#ffe033;font-size:106px}
+.header{left:50%;top:92px;transform:translateX(-50%);font-size:44px;-webkit-text-stroke:10px #000}
+.counter{left:50%;top:160px;transform-origin:50% 40%}
+.counter .pill{font-size:64px;background:#e5484d;display:inline-block;padding:2px 34px 8px;border-radius:999px;border:8px solid #000;-webkit-text-stroke:0}
+.counter .row{display:flex;align-items:baseline;justify-content:center;gap:14px;margin-top:6px}
+.counter .label{font-size:64px}.counter .unit{font-size:72px}
+.counter .num{font-size:190px;color:#ffe033;line-height:1.05;-webkit-text-stroke:20px #000}
+.stamp{left:50%;top:1420px;font-size:92px;background:#ffe033;color:#111;-webkit-text-stroke:0;padding:6px 44px 14px;border:10px solid #111;border-radius:22px;box-shadow:10px 12px 0 #111}
+.bubble{font-size:58px;background:#fff;color:#111;-webkit-text-stroke:0;padding:6px 30px 12px;border-radius:40px;border:7px solid #111;transform-origin:50% 100%}
+.bubble:after{content:"";position:absolute;left:50%;bottom:-26px;margin-left:-16px;border:16px solid transparent;border-top:22px solid #111}
+.note{left:50%;top:1400px;transform:translateX(-50%);font-size:60px;-webkit-text-stroke:12px #000}
+.big{left:50%;top:1330px;transform-origin:50% 50%}
+.big.joy{font-size:170px;color:#ffe033;-webkit-text-stroke:22px #000}
+.big.sad{top:1470px;font-size:112px;color:#fff;-webkit-text-stroke:18px #000}
+.big.plain{font-size:120px;color:#fff;-webkit-text-stroke:18px #000}
+#vig{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,transparent 55%,rgba(0,0,0,.42) 100%)}
+#flash{position:absolute;inset:0;background:#fff;opacity:0}
+#fade{position:absolute;inset:0;background:#000;opacity:0}

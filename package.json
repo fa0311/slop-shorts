@@ -1,0 +1,15 @@
+{
+  "name": "slop-shorts",
+  "private": true,
+  "type": "module",
+  "description": "コードだけで作る10〜30秒の縦型ショート動画と、その作り方",
+  "scripts": {
+    "render": "node tools/render.mjs",
+    "check": "node tools/check.mjs"
+  },
+  "dependencies": {
+    "matter-js": "^0.20.0",
+    "puppeteer-core": "^24.0.0",
+    "three": "0.187.0"
+  }
+}
