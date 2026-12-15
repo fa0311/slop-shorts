@@ -30,7 +30,7 @@ function fillMat(rep = [1, 6]) {
   return { mat, set: level => { plane.constant = level; } };
 }
 // 透明な入れ物
-const glassMat = () => new THREE.MeshPhysicalMaterial({ color: 0xcfe6f2, roughness: 0.05, metalness: 0, transparent: true, opacity: 0.3, side: THREE.DoubleSide, depthWrite: false, envMapIntensity: 2.0 });
+const glassMat = () => new THREE.MeshPhysicalMaterial({ color: 0xcfe6f2, roughness: 0.05, metalness: 0, transparent: true, opacity: 0.13, side: THREE.DoubleSide, depthWrite: false, envMapIntensity: 2.0 });
 const rimMat = () => new THREE.MeshPhysicalMaterial({ color: 0xe6f4fb, roughness: 0.05, transparent: true, opacity: 0.75, envMapIntensity: 2.0 });
 const smooth = (pts, n = 48) => new THREE.SplineCurve(pts.map(([x, y]) => new THREE.Vector2(x, y))).getPoints(n);
 
@@ -107,7 +107,7 @@ function makeBox() {
   const body = mesh(new RoundedBoxGeometry(W0 - 0.05, H0 - 0.02, D0 - 0.05, 2, 0.02), f.mat); body.position.y = H0 / 2 + 0.01; g.add(body);
   const head = makeHead(); head.g.position.set(0, H0 + 0.1, 0.15); g.add(head.g);
   const tail = makeTail([[0.55, 0.9, 0], [0.72, 1.06, 0.05], [0.84, 0.95, 0.15], [0.84, 0.6, 0.25], [0.8, 0.35, 0.3]]); g.add(tail);
-  return { g, fills: [f], rimY: H0, bottom: 0.02, full: H0, head, tail, cam: { y: 0.62, d: 4.3 } };
+  return { g, fills: [f], rimY: H0, bottom: 0.02, full: H0, head, tail, cam: { y: 0.7, d: 4.3 } };
 }
 function makeBowlFish() {
   const g = new THREE.Group(), R = 0.8, C = 0.8, top = Math.asin((1.45 - C) / R);
@@ -120,8 +120,8 @@ function makeBowlFish() {
   fp.unshift(new THREE.Vector2(0, fp[0].y));
   const f = fillMat([1, 6]); g.add(mesh(new THREE.LatheGeometry(fp, 64), f.mat));
   const head = makeHead(); head.g.position.set(0, 1.62, 0.04); g.add(head.g);
-  const tail = makeTail([[-0.2, 1.4, -0.15], [-0.32, 1.7, -0.2], [-0.48, 1.95, -0.2], [-0.42, 2.15, -0.15]]); g.add(tail);
-  return { g, fills: [f], rimY: 1.45, bottom: 0.06, full: 1.43, head, tail, cam: { y: 0.95, d: 4.6 } };
+  const tail = makeTail([[-0.2, 1.4, -0.15], [-0.35, 1.62, -0.2], [-0.5, 1.8, -0.2], [-0.48, 1.97, -0.15]]); g.add(tail);
+  return { g, fills: [f], rimY: 1.45, bottom: 0.06, full: 1.43, head, tail, cam: { y: 1.05, d: 4.6 } };
 }
 function makeVase() {
   const g = new THREE.Group();
@@ -132,7 +132,7 @@ function makeVase() {
   const inner = [new THREE.Vector2(0, 0.03), ...smooth(P.map(([r, y]) => [r - 0.025, Math.max(0.03, y)]))];
   const f = fillMat([1, 9]); g.add(mesh(new THREE.LatheGeometry(inner, 64), f.mat));
   const head = makeHead(); head.g.position.set(0, 1.86, 0.02); g.add(head.g);
-  return { g, fills: [f], rimY: 1.92, bottom: 0.03, full: 1.9, head, headScale: 0.5, tail: null, cam: { y: 0.95, d: 4.4 } };
+  return { g, fills: [f], rimY: 1.92, bottom: 0.03, full: 1.9, head, headScale: 0.5, tail: null, cam: { y: 1.1, d: 5.0 } };
 }
 function makeWineGlass() {
   // root は傾ける軸（器の中ほど、y=1.4）。inner に器を −1.4 ずらして置く
@@ -152,7 +152,7 @@ function makeWineGlass() {
   const arm = mesh(new THREE.CylinderGeometry(0.16, 0.18, 3, 16), M(0xf4f6f8, { roughness: 0.7 })); arm.rotation.z = Math.PI / 2 - 0.35; arm.position.set(1.6, 0.0, 0.05); hand.add(arm);
   const cuff = mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.1, 16), M(0x2f6fe0)); cuff.rotation.z = Math.PI / 2 - 0.35; cuff.position.set(0.28, 0.6, 0.05); hand.add(cuff);
   const head = makeHead(), tail = makeTail([[-0.15, 0, -0.1], [-0.25, 0.3, -0.15], [-0.4, 0.55, -0.15], [-0.32, 0.75, -0.1]]);
-  return { g: root, inner, hand, fills: [f], rimY: 1.95, bottom: 1.0, full: 1.72, head, tail, cam: { y: 1.15, d: 5.0 }, world: true };
+  return { g: root, inner, hand, fills: [f], rimY: 1.95, bottom: 1.0, full: 1.72, head, tail, cam: { y: 1.45, d: 5.4 }, world: true };
 }
 function colanderTex() {
   const t = canvasTex(128, 128, (g, w, h) => {
@@ -191,7 +191,7 @@ function makeColander() {
     const ds = [0, 1].map(() => { const d = mesh(new THREE.SphereGeometry(0.05, 12, 10), dm, false); g.add(d); return d; });
     drops.push({ x, z, y, hang, ds, ph: (i * 0.37) % 1 });
   });
-  return { g, fills: [fc], bowlFill: fb, rimY: C, bottom: C - R, full: C - 0.08, head, head2, tail, drops, cam: { y: 1.12, d: 5.6 } };
+  return { g, fills: [fc], bowlFill: fb, rimY: C, bottom: C - R, full: C - 0.08, head, head2, tail, drops, cam: { y: 1.2, d: 5.6 } };
 }
 
 // ============ 場面1：実験室（0〜17.8秒） ============
@@ -201,7 +201,7 @@ function buildLab(stage) {
   const cam = new THREE.PerspectiveCamera(40, W / H, 0.1, 200);
   lights(scene, stage, { amb: 0.55, sun: 1.4, pos: [3, 9, 7], range: 4 });
   // 机（上面 y=0）と奥の壁
-  const top = mesh(new THREE.BoxGeometry(14, 0.2, 6), M(0xffffff, { map: tileTex('#d9e0e6', '#c3ccd4', 10), roughness: 0.5 }), false); top.position.set(0, -0.1, 0.5); scene.add(top);
+  const top = mesh(new THREE.BoxGeometry(14, 0.2, 6), M(0xffffff, { map: tileTex('#7f93a6', '#6d8094', 10), roughness: 0.45 }), false); top.position.set(0, -0.1, 0.5); scene.add(top);
   const wall = mesh(new THREE.PlaneGeometry(20, 12), M(0xffffff, { map: tileTex('#b8cddb', '#9fb5c4', 22), roughness: 0.7 }), false); wall.position.set(0, 4, -2.5); scene.add(wall);
   // 壁の札「EXPERIMENT」
   const signT = canvasTex(512, 128, (g, w, h) => { g.fillStyle = '#2f4a7a'; g.fillRect(0, 0, w, h); g.fillStyle = '#ffffff'; g.font = 'bold 64px "Noto Sans CJK JP"'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('EXPERIMENT', w / 2, h * 0.55); });
@@ -221,7 +221,7 @@ function buildLab(stage) {
     // ふつうの猫
     cat.g.scale.setScalar(1); cat.g.rotation.set(0, -0.6, 0); cat.head.rotation.set(0, 0, 0);
     if (i < 0) {
-      cat.g.position.set(0, FEET, 0);
+      cat.g.position.set(-0.1, FEET, 0);
       cat.head.rotation.z = 0.12 * Math.sin(t * 2.5); cat.head.rotation.y = 0.15 * Math.sin(t * 1.3);
     } else {
       const c = cons[i], tau = Math.max(0, u - IN.drop), te = IN.enter - IN.drop, y0 = c.rimY + 0.45 + G * te * te;
@@ -245,7 +245,7 @@ function buildLab(stage) {
       if (i === 3) {
         // 持ち上げて傾ける。水面（猫の背中）は水平のまま
         const lift = 0.45 * sstep(T.lift0, T.lift1, t);
-        const tilt = 0.5 * Math.sin(TAU * clamp((t - T.tilt0) / (T.tilt1 - T.tilt0)));
+        const tilt = 0.38 * Math.sin(TAU * clamp((t - T.tilt0) / (T.tilt1 - T.tilt0)));
         c.g.position.set(0, 1.4 + lift, 0); c.g.rotation.z = tilt;
         c.hand.position.set(lerp(3, 0, sstep(T.lift0 - 0.7, T.lift0 - 0.1, t)), 0, 0);
         const base = c.g.position.y;
@@ -257,7 +257,7 @@ function buildLab(stage) {
         // ざる：たれて下のボウルにたまる
         const dk = sstep(T.drip0, T.drip1, t);
         if (t >= T.drip0) level = lerp(c.full, c.bottom + 0.02, dk);
-        const bowl = lerp(0.02, 0.55, sstep(T.drip0 + 0.2, T.drip1, t));
+        const bowl = lerp(0, 0.55, sstep(T.drip0 + 0.2, T.drip1, t));
         c.bowlFill.set(bowl);
         c.head.g.position.set(0, level + 0.12, 0.04);
         c.head.g.scale.setScalar(hs * (1 - sstep(T.bowlFace - 0.4, T.bowlFace, t)));
@@ -268,7 +268,7 @@ function buildLab(stage) {
           const on = t >= T.drip0 && t < T.drip1 + 0.3, per = 0.42;
           const p = ((t - T.drip0) / per + d.ph) % 1;
           // 穴から垂れて伸びる → ちぎれて落ちる
-          d.hang.position.set(d.x, d.y - 0.04 - 0.08 * p, d.z); d.hang.scale.set(0.7, on ? 0.8 + 2.2 * p : 0, 0.7);
+          d.hang.position.set(d.x, d.y - 0.04 - 0.08 * p, d.z); d.hang.scale.set(0.7, 0.8 + 2.2 * p, 0.7).multiplyScalar(on ? 1 : 0);
           d.ds.forEach((m, j) => {
             const tau = ((p + j * 0.5) % 1) * per * 1.3;
             const y = d.y - 0.2 - 4 * tau * tau;
@@ -284,9 +284,10 @@ function buildLab(stage) {
     }
 
     // カメラ：入れ物ごとに寄せ方を変え、3秒の間に6%寄る
-    const cs = i < 0 ? { y: 0.7, d: 5.0 } : cons[i].cam, uu = i < 0 ? t / EXP[0] : u / 3;
+    const cs = i < 0 ? { y: 0.8, d: 4.8 } : cons[i].cam, uu = i < 0 ? t / EXP[0] : u / 3;
     const d = cs.d * (1 - 0.06 * uu);
-    cam.position.set(0, cs.y + 0.28 * d, d); cam.lookAt(0, cs.y, 0);
+    const ly = cs.y + (i === 3 ? 0.45 * sstep(T.lift0, T.lift1, t) : 0);
+    cam.position.set(0, ly + 0.28 * d, d); cam.lookAt(0, ly, 0);
   }
   return { scene, cam, update, samples: () => 8, bloom: () => 0.15, anchors: {} };
 }
@@ -310,12 +311,12 @@ function buildSink(stage) {
   const wall = mesh(new THREE.PlaneGeometry(20, 12), M(0xffffff, { map: tileTex('#e6eef3', '#b9c7d1', 40), roughness: 0.5 }), false); wall.position.set(0, 4, -1.0); scene.add(wall);
   const TOPY = 1.5, BX = 0.6, BZ = 0.42, BOT = 1.05;
   const counterM = M(0xdfe4ea, { roughness: 0.4 }), steel = M(0xbfc5cc, { metalness: 0.7, roughness: 0.3 });
-  for (const [x0, x1, z0, z1] of [[-4, -BX, -1, 0.75], [BX, 4, -1, 0.75], [-BX, BX, -1, -BZ], [-BX, BX, BZ, 0.75]]) {
+  for (const [x0, x1, z0, z1] of [[-4, -BX, -1, 0.75], [BX, 1.2, -1, 0.75], [-BX, BX, -1, -BZ], [-BX, BX, BZ, 0.75]]) {
     const s = mesh(new THREE.BoxGeometry(x1 - x0, 0.08, z1 - z0), counterM); s.position.set((x0 + x1) / 2, TOPY - 0.04, (z0 + z1) / 2); scene.add(s);
   }
-  const cab = mesh(new THREE.BoxGeometry(8, BOT - 0.05, 1.7), M(0x6f8fae, { roughness: 0.6 })); cab.position.set(0, (BOT - 0.05) / 2, -0.15); scene.add(cab);
-  const fascia = mesh(new THREE.BoxGeometry(8, TOPY - BOT + 0.05, 0.05), M(0x6f8fae, { roughness: 0.6 })); fascia.position.set(0, (TOPY + BOT) / 2 - 0.05, 0.73); scene.add(fascia);
-  for (const x of [-2.3, -0.8, 0.8, 2.3]) { const k = mesh(new THREE.BoxGeometry(0.06, 0.4, 0.04), steel); k.position.set(x * 0.5 + (x > 0 ? 0.3 : -0.3), 0.7, 0.78); scene.add(k); }
+  const cab = mesh(new THREE.BoxGeometry(5.2, BOT - 0.05, 1.7), M(0x6f8fae, { roughness: 0.6 })); cab.position.set(-1.4, (BOT - 0.05) / 2, -0.15); scene.add(cab);
+  const fascia = mesh(new THREE.BoxGeometry(5.2, TOPY - BOT + 0.05, 0.05), M(0x6f8fae, { roughness: 0.6 })); fascia.position.set(-1.4, (TOPY + BOT) / 2 - 0.05, 0.73); scene.add(fascia);
+  for (const x of [-2.3, -0.8, 0.8]) { const k = mesh(new THREE.BoxGeometry(0.06, 0.4, 0.04), steel); k.position.set(x * 0.5 + (x > 0 ? 0.3 : -0.3), 0.7, 0.78); scene.add(k); }
   // 流しの中（ステンレスの箱）
   for (const [w, h, d, x, y, z] of [[2 * BX, 0.02, 2 * BZ, 0, BOT, 0], [2 * BX, TOPY - BOT, 0.02, 0, (TOPY + BOT) / 2, -BZ], [2 * BX, TOPY - BOT, 0.02, 0, (TOPY + BOT) / 2, BZ], [0.02, TOPY - BOT, 2 * BZ, -BX, (TOPY + BOT) / 2, 0], [0.02, TOPY - BOT, 2 * BZ, BX, (TOPY + BOT) / 2, 0]]) {
     const p = mesh(new THREE.BoxGeometry(w, h, d), steel, false); p.position.set(x, y, z); scene.add(p);
@@ -334,7 +335,7 @@ function buildSink(stage) {
   const knob = mesh(new THREE.SphereGeometry(0.09, 16, 12), M(0xe5484d)); knob.position.set(0.02, 0.05, 0); handle.add(knob);
 
   // 研究者（右に立ち、左手でハンドルをひねる）
-  const sci = makeScientist(); sci.g.position.set(1.85, 0, 0.55); sci.g.rotation.y = -0.75; scene.add(sci.g);
+  const sci = makeScientist(); sci.g.position.set(1.75, 0, -0.2); sci.g.rotation.y = -1.15; scene.add(sci.g);
 
   // 蛇口から出てくる猫
   const stream = mesh(new THREE.CylinderGeometry(0.14, 0.16, 1, 24, 1, true), furMat(false, 1, [1, 3], { side: THREE.DoubleSide })); scene.add(stream);
@@ -352,7 +353,7 @@ function buildSink(stage) {
     const wow = sstep(T.out0 + 0.3, T.out0 + 0.5, t);
     sci.eyes.forEach(e => e.scale.setScalar(1 + 0.6 * wow)); sci.mouth.scale.set(1, 1 + wow, 1);
     // 猫：頭から にゅーっと
-    const e = sstep(T.out0, T.out1, t), L = 0.82 * e;
+    const e = sstep(T.out0, T.out1, t), L = 0.55 * e;
     stream.scale.set(1, Math.max(0.001, L), 1); stream.position.set(NZ.x, NZ.y - L / 2, NZ.z); stream.visible = L > 0.01;
     const hs = t < T.out0 ? 0 : lerp(0.35, 0.95, sstep(T.out0, T.out0 + 0.5, t));
     head.g.scale.setScalar(hs); head.g.position.set(NZ.x, NZ.y - L - 0.2 * hs, NZ.z + 0.04);
@@ -363,8 +364,8 @@ function buildSink(stage) {
     pool.scale.set(lerp(0.001, 0.52, sstep(T.out0 + 0.6, T.out1 + 0.4, t)), 1, lerp(0.001, 0.38, sstep(T.out0 + 0.6, T.out1 + 0.4, t)));
     // カメラ：全体 → 蛇口へ寄る
     const k = sstep(T.push0, T.push1, t), z = sstep(T.sink, T.push0, t);
-    cam.position.set(lerp(0.75, 0.05, k), lerp(3.2, 2.45, k), lerp(7.2 - 0.4 * z, 3.6, k));
-    cam.lookAt(lerp(0.75, 0.05, k), lerp(1.95, 1.85, k), lerp(0, -0.1, k));
+    cam.position.set(lerp(0.75, 0.05, k), lerp(3.2, 2.75, k), lerp(7.2 - 0.4 * z, 3.6, k));
+    cam.lookAt(lerp(0.75, 0.05, k), lerp(1.95, 1.8, k), lerp(0, -0.1, k));
   }
   return { scene, cam, update, samples: () => 8, bloom: () => 0.15, anchors: {} };
 }

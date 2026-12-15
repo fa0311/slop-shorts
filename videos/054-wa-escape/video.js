@@ -8,10 +8,11 @@ import { simulate, REC, RING, GAP, BOWL, BR, gapAngle } from './sim.js';
 
 export const meta = { title: '輪から出られたら増えるボール', duration: TL.DUR, fps: TL.FPS };
 
-const COLORS = ['#ff4d4d', '#ffb020', '#ffe14d', '#4dd96b', '#36c5f0', '#5b7bff', '#b36bff', '#ff6bc1'];
+const COLORS = ['#ffe14d', '#36c5f0', '#4dd96b', '#ffa22e', '#b36bff', '#5b7bff', '#ff7bc8', '#9df0ff'];
 const RING_C = '#f4f6ff', MARK = '#ff2d2d', LEG_C = '#f4f6ff', SHOE = '#ff5a3c';
 const BIG = { r: BOWL.r + 7, w: 14 };       // 大きい輪：内側が床の円と同じ
 const groundY = x => Math.abs(x - BOWL.x) < BOWL.r ? BOWL.y + Math.sqrt(BOWL.r ** 2 - (x - BOWL.x) ** 2) : BOWL.y;
+const DY = 110;                             // 物理の座標から画面へ、全体を下へずらす量（上下の空きをならす）
 const HIP_A = 28 * Math.PI / 180;           // 足の付け根（真下から左右 28度）
 const STAND_H = groundY(BOWL.x) - RING.y + TL.STAND.rise; // 立ったときの、足元から輪の中心までの高さ
 
@@ -133,7 +134,7 @@ export default function ({ ui }) {
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
     // 大きい輪がかぶさった瞬間の揺れ
     const land = t - TL.CLICK_AT;
-    if (land >= 0 && land < 0.25) ctx.setTransform(1, 0, 0, 1, 0, 10 * Math.sin(land * 60) * (1 - land / 0.25));
+    ctx.setTransform(1, 0, 0, 1, 0, DY + (land >= 0 && land < 0.25 ? 10 * Math.sin(land * 60) * (1 - land / 0.25) : 0));
     drawGround();
     drawBalls(t);
     drawEscapes(t);

@@ -74,7 +74,11 @@ function buildRoom(scene) {
 
 // ============ 机 ============
 function buildTable(scene) {
-  const top = box(3.6, 0.1, 4.0, M(0xe9d3b0, { roughness: 0.55 })); top.position.set(0, TOP - 0.05, 0.95); scene.add(top);
+  const cloth = canvasTex(256, 256, (c, w, h) => {
+    c.fillStyle = '#fbf6ee'; c.fillRect(0, 0, w, h); c.fillStyle = 'rgba(214,72,77,0.55)';
+    for (let i = 0; i < 4; i++) { c.fillRect(i * 64, 0, 32, h); c.fillRect(0, i * 64, w, 32); }
+  }, [5, 6]);
+  const top = box(3.6, 0.1, 4.0, M(0xffffff, { map: cloth, roughness: 0.8 })); top.position.set(0, TOP - 0.05, 0.95); scene.add(top);
   const legM = M(0x8a6a48);
   for (const [x, z] of [[-1.65, -0.9], [1.65, -0.9], [-1.65, 2.8], [1.65, 2.8]]) { const l = box(0.1, TOP - 0.1, 0.1, legM); l.position.set(x, (TOP - 0.1) / 2, z); scene.add(l); }
 }

@@ -245,10 +245,10 @@ function buildRex(stage) {
 function buildRaptor(stage) {
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(42, W / H, 0.1, 300);
   lights(scene, stage, { amb: 0.55, sun: 1.6, pos: [6, 14, 9], range: 9, env: 0.3 });
-  addForest(scene, { seed: 202, area: [-25, 25, -35, 12], n: 280, keep: (x, z) => (Math.abs(x) < 3.2 && z > -3 && z < 6) || (z > -6 && z < 0 && x < -1 && x > -9 && Math.abs(z - (x + 1) * 0.6) < 1.3), trees: [...backTrunks(9, 16, -25, 25, -40, -10), [-4.5, -5, 12, 0.45], [5, -4, 12, 0.5]] });
+  addForest(scene, { seed: 202, area: [-25, 25, -35, 12], n: 280, keep: (x, z) => (Math.abs(x + 0.5) < 3.4 && z > -3 && z < 16) || (z > -14 && z < 2 && Math.abs(x - lerp(-0.85, -4.5, (1.1 - z) / 12.1)) < 1.6), trees: [...backTrunks(9, 16, -25, 25, -40, -10), [-4.5, -5, 12, 0.45], [5, -4, 12, 0.5]] });
   const man = makeFigure({ shirt: 0x2f7df6, standing: true }); man.g.position.set(0.55, 0, 0); man.g.rotation.y = -0.25; scene.add(man.g);
   const D = makeRaptor(); D.g.scale.setScalar(0.42); scene.add(D.g);
-  const R = TL.RAP, A = V3(-7.5, 0, -4.6), B = V3(-0.85, 0, 1.1), yawRun = Math.atan2(B.x - A.x, B.z - A.z), dist = A.distanceTo(B);
+  const R = TL.RAP, A = V3(-4.5, 0, -11), B = V3(-0.85, 0, 1.1), yawRun = Math.atan2(B.x - A.x, B.z - A.z), dist = A.distanceTo(B);
   function update(t) {
     const k = clamp((t - R.run0) / (R.run1 - R.run0)), e = 1 - (1 - k) * (1 - k); // だんだん遅く
     D.g.position.lerpVectors(A, B, e);
@@ -273,7 +273,9 @@ function buildRaptor(stage) {
     man.eyes.forEach(ey => ey.scale.setScalar(1 + 0.6 * see)); man.mouth.scale.set(1, 0.5 + 1.3 * see, 0.4);
     man.armR.rotation.z = 0.1; man.armL.rotation.z = -0.1 - 0.4 * see; man.armL.rotation.x = -0.3 * see;
     const c = sstep(R.run0, CUT.s3, t);
-    cam.position.set(lerp(-0.5, -0.4, c), lerp(1.5, 1.4, c), lerp(7.6, 6.8, c)); cam.lookAt(-0.15, 1.75, 0);
+    const c2 = sstep(R.turn1, CUT.s3 - 0.4, t);
+    cam.position.set(lerp(lerp(-0.6, -0.5, c), -1.0, c2), lerp(1.3, 0.75, c2), lerp(lerp(9.6, 8.8, c), 4.6, c2));
+    cam.lookAt(lerp(-0.2, -0.7, c2), lerp(1.25, 0.95, c2), lerp(0, 0.6, c2));
   }
   return { scene, cam, update, samples: t => (t < R.run1 ? 16 : 8), bloom: () => 0.2 };
 }
@@ -299,11 +301,11 @@ function buildSpino(stage) {
   water.rotation.x = -Math.PI / 2; water.position.set(0, 0, -1); scene.add(water);
   const S = 4.2, D = makeSpino(); D.g.scale.setScalar(S); D.g.rotation.y = 1.7; D.g.position.set(-5.5, -14, -2.5); scene.add(D.g); stand(D);
   const fish = makeFish(); fish.scale.setScalar(S); scene.add(fish);
-  const held = makeFish(); held.position.set(0, -0.05, 0.92); held.rotation.y = Math.PI / 2; D.head.add(held);
+  const held = makeFish(); held.position.set(0, -0.05, 0.92); held.rotation.y = Math.PI / 2; held.userData.s = 1.7; D.head.add(held);
   // 水しぶき：白い粒と広がる輪
   const N = 60, r = rng(53), drops = [];
   const dm = new THREE.InstancedMesh(new THREE.SphereGeometry(0.12, 8, 6), new THREE.MeshStandardMaterial({ color: 0xe8f4f4, roughness: 0.2 }), N * 2); dm.frustumCulled = false; scene.add(dm);
-  for (let i = 0; i < N * 2; i++) { const a = r() * TAU; drops.push({ a, v: 2 + 3 * r(), up: 4 + 5 * r(), s: 0.6 + 0.8 * r() }); }
+  for (let i = 0; i < N * 2; i++) { const a = r() * TAU; drops.push({ a, v: 0.8 + 1.6 * r(), up: 4 + 5 * r(), s: 0.6 + 0.8 * r() }); }
   const rings = [0, 1].map(() => { const m = new THREE.Mesh(new THREE.RingGeometry(0.9, 1.0, 64), new THREE.MeshBasicMaterial({ color: 0xdff0ee, transparent: true, opacity: 0, side: THREE.DoubleSide })); m.rotation.x = -Math.PI / 2; m.position.y = 0.03; scene.add(m); return m; });
   const P = TL.SPI;
   // 頭の向き（魚を待つ前と、くわえたあと）
@@ -326,7 +328,7 @@ function buildSpino(stage) {
     const fk = (t - P.jump) / (P.snap - P.jump), inAir = fk > 0 && t < P.snap;
     fish.visible = true; fish.scale.setScalar(inAir ? S : 0);
     if (inAir) { fish.position.lerpVectors(jumpFrom, catchAt, fk); fish.position.y = lerp(0, catchAt.y, fk) + 3.5 * Math.sin(Math.PI * fk) * (1 - fk); fish.rotation.set(-1.2 + 1.2 * fk, -1.0, 0.6 * Math.sin(TAU * 6 * t)); }
-    held.scale.setScalar(t >= P.snap ? 1 : 0); held.rotation.z = 0.0; held.rotation.x = 0.35 * Math.sin(TAU * 4 * t);
+    held.scale.setScalar(t >= P.snap ? held.userData.s : 0); held.rotation.z = 0.0; held.rotation.x = 0.35 * Math.sin(TAU * 4 * t);
     // しぶき（浮かび上がるとき、魚が跳ぶとき）
     const Mx = new THREE.Matrix4(), Q = new THREE.Quaternion(), PP = V3(), SS = V3();
     const bursts = [[P.rise0 + 0.3, V3(-1.5, 0, -1.0), 2.2], [P.jump, jumpFrom, 1.0]];
@@ -340,7 +342,7 @@ function buildSpino(stage) {
     bursts.forEach(([t0, c, sc], i) => { const tau = t - t0, m = rings[i]; m.position.x = c.x; m.position.z = c.z; m.scale.setScalar(Math.max(0.01, (1 + 5 * Math.max(0, tau)) * sc)); m.material.opacity = tau > 0 ? 0.8 * Math.max(0, 1 - tau / 1.5) : 0; });
     rt.offset.set(t * 0.05, 0);
     const k = sstep(CUT.s3, CUT.s4, t);
-    cam.position.set(lerp(4.0, 3.4, k), lerp(4.0, 4.4, k), lerp(25, 22.5, k)); cam.lookAt(-0.5, 6.6, -2);
+    cam.position.set(lerp(3.2, 2.6, k), lerp(3.4, 3.8, k), lerp(21, 18.5, k)); cam.lookAt(-1.2, 3.6, -2);
   }
   return { scene, cam, update, samples: t => (t > P.jump - 0.1 && t < P.snap + 0.3 ? 16 : 8), bloom: () => 0.2 };
 }
@@ -349,7 +351,7 @@ function buildSpino(stage) {
 function makeSuit() {
   const g = new THREE.Group(), lean = new THREE.Group(); g.add(lean);
   const gm = new THREE.MeshPhysicalMaterial({ color: 0x6f9a2c, roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.08 });
-  const bm = new THREE.MeshPhysicalMaterial({ color: 0xd9cf86, roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.08 });
+  const bm = new THREE.MeshPhysicalMaterial({ color: 0xc4b86e, roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.08 });
   const body = new THREE.Group(); body.position.y = 2.1; lean.add(body);
   const bmesh = mesh(new THREE.SphereGeometry(1, 40, 30), gm); bmesh.scale.set(1.05, 1.25, 1.0); body.add(bmesh);
   const belly = mesh(new THREE.SphereGeometry(1, 32, 24), bm); belly.scale.set(0.78, 0.95, 0.4); belly.position.set(0, -0.15, 0.68); body.add(belly);
@@ -369,7 +371,7 @@ function makeSuit() {
     const p = new THREE.Mesh(new THREE.SphereGeometry(0.08, 12, 10), new THREE.MeshBasicMaterial({ color: 0x111111 })); p.position.set(sx * 0.47, 0.42, 0.47); head.add(p);
   }
   // 顔の窓：首の付け根の前。中に人の顔
-  const face = new THREE.Group(); face.position.set(0, 0.62, 0.62); body.add(face);
+  const face = new THREE.Group(); face.position.set(0, 0.98, 0.66); body.add(face);
   face.add(mesh(new THREE.SphereGeometry(0.36, 28, 20), M(0xffd9b3, { roughness: 0.7 })));
   const eyeM = new THREE.MeshBasicMaterial({ color: 0x1b1b1b });
   const eyes = [-0.13, 0.13].map(x => { const e = new THREE.Mesh(new THREE.SphereGeometry(0.05, 12, 10), eyeM); e.position.set(x, 0.06, 0.33); face.add(e); return e; });
@@ -380,7 +382,7 @@ function makeSuit() {
   // 短い腕
   const arms = [-1, 1].map(sx => { const p = new THREE.Group(); p.position.set(sx * 0.62, 0.4, 0.72); body.add(p); const a = mesh(new THREE.CapsuleGeometry(0.12, 0.25, 6, 12).translate(0, -0.2, 0), gm); p.add(a); const c = mesh(new THREE.ConeGeometry(0.05, 0.12, 8), felt, false); c.position.set(0, -0.45, 0.05); c.rotation.x = Math.PI; p.add(c); return p; });
   // ファンの小さな箱（右の腰）
-  const fan = new THREE.Group(); fan.position.set(1.0, -0.55, -0.25); fan.rotation.y = Math.PI / 2 - 0.3; body.add(fan);
+  const fan = new THREE.Group(); fan.position.set(0.88, -0.6, 0.35); fan.rotation.y = Math.PI / 2 - 0.75; body.add(fan);
   fan.add(mesh(new RoundedBoxGeometry(0.42, 0.42, 0.2, 3, 0.04), M(0x1c1c1c, { roughness: 0.5 })));
   const blades = new THREE.Group(); blades.position.z = 0.11; fan.add(blades);
   for (let i = 0; i < 5; i++) { const b = mesh(new THREE.BoxGeometry(0.06, 0.16, 0.01).translate(0, 0.08, 0), M(0x777777), false); b.rotation.z = i / 5 * TAU; blades.add(b); }
@@ -410,15 +412,15 @@ function buildSuit(stage) {
   addForest(scene, { seed: 404, area: [-30, 30, -40, 14], n: 280, keep: (x, z) => (Math.abs(x) < 6.5 && z > -9 && z < 7) , trees: [...backTrunks(17, 16, -30, 30, -45, -14), [-6, -8, 13, 0.5], [7.5, -10, 14, 0.5]] });
   const U = makeSuit(); scene.add(U.g);
   const D = makeRaptor(); D.g.scale.setScalar(0.42); scene.add(D.g);
-  const P = TL.SUIT, A = V3(4.2, 0, -6.5), B = V3(0.6, 0, -0.9), yaw = Math.atan2(B.x - A.x, B.z - A.z);
+  const P = TL.SUIT, A = V3(1.0, 0, -9), B = V3(0.3, 0, -1.2), yaw = Math.atan2(B.x - A.x, B.z - A.z);
   function update(t) {
     // 走る→つまずく→あおむけに倒れる
     const k = clamp((t - P.run0) / (P.trip + 0.2 - P.run0));
     U.g.position.lerpVectors(A, B, k); U.g.rotation.y = yaw;
     const ft = clamp((t - P.trip) / (P.land - P.trip)), fall = ft * ft;
     const bounce = t > P.land ? 0.18 * Math.exp(-(t - P.land) * 4) * Math.abs(Math.sin((t - P.land) * 11)) : 0;
-    const ang = -1.42 * fall + bounce;
-    U.lean.rotation.x = ang; U.lean.position.y = 0.95 * Math.sin(-ang); U.lean.position.z = -0.4 * fall;
+    const ang = -1.12 * fall + bounce;
+    U.lean.rotation.x = ang; U.lean.position.y = 0.9 * Math.sin(-ang); U.lean.position.z = -0.3 * fall;
     const ph = TAU * 2.6 * (t - P.run0), running = t < P.trip;
     // ぷるぷる：いつも小さく、倒れた直後は大きく
     const jig = 0.025 + 0.09 * Math.exp(-Math.max(0, t - P.land) * 3) * (t > P.land ? 1 : 0) + (running ? 0.03 : 0);
@@ -436,15 +438,15 @@ function buildSuit(stage) {
     // 顔：倒れてから焦る
     const panic = sstep(P.trip, P.land, t);
     U.eyes.forEach(e => e.scale.setScalar(1 + 0.6 * panic)); U.mouth.scale.set(1, 0.6 + 1.6 * panic + 0.4 * panic * Math.sin(TAU * 3 * t), 0.5);
-    U.face.rotation.x = 0.25 * panic;
+    U.face.rotation.x = 0.4 * panic; U.face.scale.setScalar(1 + 0.15 * panic);
     // 最後に横をヴェロキラプトルがとことこ通る
     const q = clamp((t - P.pass0) / (P.pass1 - P.pass0));
-    D.g.position.set(lerp(4.6, -4.2, q), 0, 2.4); D.g.rotation.y = -Math.PI / 2 + 0.25;
+    D.g.position.set(lerp(4.55, -0.95, q), 0, lerp(-2.2, 1.0, q)); D.g.rotation.y = -1.03;
     gait(D, TAU * 2.2 * (t - P.pass0), 0.7); tailSway(D, t, 0.08, 1.1, 0.0); D.tail.forEach(s => { s.rotation.x = 0.02; }); armsRest(D);
     D.neck.rotation.x = 0.6 + 0.08 * Math.sin(TAU * 4.4 * t); D.head.rotation.x = -0.6; D.head.rotation.y = 0.5 * sstep(P.pass0 + 0.8, P.pass0 + 1.3, t) * (1 - sstep(P.pass0 + 1.9, P.pass0 + 2.3, t));
     D.root.rotation.x = 0.1;
     const c = sstep(P.run0, P.land, t);
-    cam.position.set(lerp(1.6, 1.0, c), lerp(3.6, 6.0, c), lerp(8.0, 6.4, c)); cam.lookAt(lerp(1.4, 0.3, c), lerp(2.6, 1.3, c), lerp(-2.5, -1.6, c));
+    cam.position.set(lerp(1.6, 3.9, c), lerp(3.4, 4.6, c), lerp(8.0, 5.0, c)); cam.lookAt(lerp(0.8, 0.3, c), lerp(2.9, 1.7, c), lerp(-3, -2.3, c));
   }
   return { scene, cam, update, samples: t => (t > P.trip - 0.6 && t < P.land + 0.6 ? 16 : 8), bloom: () => 0.2 };
 }

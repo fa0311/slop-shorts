@@ -270,7 +270,7 @@ function buildCrowd(scene) {
       if (t < p.tEnd) st = p.path(t);
       else { const d = p.v * (t - p.tEnd); st = { x: p.x2 + p.dir * (60 + d), z: p.lane, yaw: p.yawW, dist: 60 + d, moving: true }; }
       st.x = wrapX(st.x);
-      if (hideRow0 && p.row === 0 && Math.abs(st.x) < 14) { hideAll(j); return; }
+      if (hideRow0 && p.row === 0 && Math.abs(st.x) < 14 && !(t >= T.sun && p.lane > 5.6)) { hideAll(j); return; }
       M0.compose(P.set(st.x, 0, st.z), q.setFromAxisAngle(yAxis, st.yaw), S1);
       const sw = st.moving ? 0.6 * Math.sin(st.dist * 2.6) : 0;
       body.setMatrixAt(j, A.multiplyMatrices(M0, L.body));
@@ -336,8 +336,8 @@ const CAM2 = [
   [18.15, [-0.3, 3.5, 8.4], [-0.3, 2.3, 0.6], 56],
   [19.6, [0.0, 2.9, 5.4], [0.0, 2.35, 1.1], 46],
   [19.9, [0.0, 2.9, 5.3], [0.0, 2.35, 1.1], 46],
-  [21.8, [0, 38, 15], [0, 0, -3], 50],
-  [DUR, [0, 37, 14.6], [0, 0, -3], 50],
+  [21.8, [0, 36, 14], [0, 0, -5], 50],
+  [DUR, [0, 35, 13.6], [0, 0, -5], 50],
 ];
 function camAt(keys, t) {
   let i = 0; while (i < keys.length - 2 && t >= keys[i + 1][0]) i++;
@@ -374,14 +374,14 @@ function buildCity(stage) {
   ]);
   // A（2回目）：店から出てきて傘立ての前へ。最後はこちらを向く
   const pathA2 = makePath([
-    [T.aOut2, -1.0, -0.9, 0], [T.aOut2 + 0.35, -1.0, 1.3, 0], [T.aSpot2, spotA.x, spotA.z, GRAB_YAW],
+    [T.aOut2, -1.0, -0.9, 0], [T.aOut2 + 0.25, -1.0, 0.1, 0.3], [T.aSpot2, spotA.x, spotA.z, GRAB_YAW],
     [T.aLookC, spotA.x, spotA.z, GRAB_YAW], [T.aLookC + 0.25, spotA.x, spotA.z, -1.2],
     [T.aFlat - 0.1, spotA.x, spotA.z, -1.2], [T.aFlat + 0.2, spotA.x, spotA.z, 0.1],
   ]);
   // C：左から来て赤テープの傘を取り、ゆっくり左へ去る（A に背を向けて）
   const pathC = makePath([
     [T.cWalk, -3.4, 2.0, PI / 2], [T.e2001 - 0.25, spotA.x, spotA.z, GRAB_YAW], [T.e2001 + 0.3, spotA.x, spotA.z, GRAB_YAW],
-    [T.e2001 + 0.6, -0.6, 2.4, -PI / 2], [T.e2001 + 0.6 + 15, -27.6, 2.4, -PI / 2],
+    [T.e2001 + 0.6, -0.6, 2.8, -PI / 2], [T.e2001 + 0.6 + 15, -27.6, 2.8, -PI / 2],
   ]);
   // 頭の水滴
   const dropM = new THREE.MeshStandardMaterial({ color: 0x9fd4ff, roughness: 0.1, transparent: true, opacity: 0.85 });

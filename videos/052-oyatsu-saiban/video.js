@@ -65,7 +65,7 @@ const labelTex = () => canvasTex(512, 256, (g, w, h) => {
 // カツラ：白い半球＋両横に3段×2列の巻き毛（防犯カメラの人影と同じ形）
 export const CURL_ROWS = [0.0, -0.22, -0.44], CURL_X = 0.58, CURL_R = 0.15;
 function addWig(head) {
-  const white = M(0xf3f0e8, { roughness: 0.85 });
+  const white = M(0xe6e1d6, { roughness: 0.9 });
   const dome = mesh(new THREE.SphereGeometry(0.6, 32, 16, 0, TAU, 0, Math.PI * 0.5), white); dome.position.y = 0.16; head.add(dome);
   for (let i = 0; i < 7; i++) { const a = (i / 6 - 0.5) * 2.2; const c = sph(0.13, white); c.position.set(Math.sin(a) * 0.5, 0.5, Math.cos(a) * 0.12 - 0.05); head.add(c); }
   for (const s of [-1, 1]) for (const y of CURL_ROWS) for (const z of [0.12, -0.18]) {
@@ -76,7 +76,7 @@ function addWig(head) {
 function makeJudge() {
   const f = makeFigure({ shirt: 0x1c1c22, standing: true });
   addWig(f.head);
-  const jabot = box(0.32, 0.28, 0.08, M(0xffffff, { roughness: 0.7 }), false); jabot.position.set(0, 1.98, 0.46); f.inner.add(jabot);
+  const jabot = box(0.32, 0.28, 0.08, M(0xdcdcdc, { roughness: 0.9 }), false); jabot.position.set(0, 1.98, 0.46); f.inner.add(jabot);
   // 口の横のアイス
   const cream = M(0xfff6e2, { roughness: 0.35 });
   const ice = sph(0.07, cream, false); ice.position.set(0.2, -0.18, 0.48); f.head.add(ice);
@@ -337,17 +337,17 @@ function buildRoom(stage) {
     else if (kind === 'ev') set(V3(0, 2.25, 3.95), V3(0, 1.15, STAND.z), 0.4);
     else if (kind === 'def') set(V3(0.7, 2.4, 2.9), V3(1.75, 1.8, -0.35), 0.3);
     else if (kind === 'defEyes') set(V3(1.05, 2.25, 2.1), V3(1.75, 1.85, -0.35), 0.3);
-    else if (kind === 'gallery') { fov = 62; set(V3(0, 2.0, 0.9), V3(0, 1.15, GALLERY_Z), 0.3); }
+    else if (kind === 'gallery') { fov = 50; set(V3(-2.9, 1.9, 0.9), V3(0.4, 1.1, GALLERY_Z), 0.3); }
     else if (kind === 'tvWide') set(V3(0.6, 3.1, 5.6), V3(1.6, 2.3, -2.5), 0.5);
     else if (kind === 'tv') {
       const z = sstep(T.zoom, T.zoomTo, t), head = tvPoint(SIL.x1, SIL.headY);
       const look = TV.clone().lerp(head, z);
       cam.position.copy(V3(TV.x, TV.y, TV.z + 2.35)).lerp(head.clone().add(V3(0, 0, 1.1)), z); cam.lookAt(look);
-    } else if (kind === 'turn') { fov = 58; cam.position.copy(V3(0, 3.0, 5.8)).lerp(V3(0, 3.0, 4.2), k); cam.lookAt(0, 2.3, JUDGE.z); }
-    else if (kind === 'judge') set(V3(0.35, 3.15, -1.3), V3(0.1, 3.1, JUDGE.z), 0.2);
+    } else if (kind === 'turn') { fov = 50; cam.position.copy(V3(0, 3.6, 8.4)).lerp(V3(0, 3.4, 6.4), k); cam.lookAt(0, 2.1, -2.2); }
+    else if (kind === 'judge') set(V3(0.4, 3.25, 0.4), V3(0.1, 3.0, JUDGE.z), 0.4);
     else {
       const kk = sstep(T.pull, T.pullTo, t);
-      cam.position.copy(V3(0.35, 3.15, -1.5)).lerp(V3(0, 4.4, 10.0), kk);
+      cam.position.copy(V3(0.38, 3.24, 0.0)).lerp(V3(0, 4.4, 10.0), kk);
       cam.lookAt(V3(0.1, 3.1, JUDGE.z).lerp(V3(0, 1.8, -0.8), kk));
     }
     if (cam.fov !== fov) { cam.fov = fov; cam.updateProjectionMatrix(); }

@@ -353,7 +353,6 @@ function buildSpace(stage) {
   const floor = mesh(new THREE.BoxGeometry(17, 0.5, 14), M(0xffffff, { map: floorT, roughness: 0.8 })); floor.position.set(1.4, -0.25, -7); landG.add(floor);
   const comb = mesh(new THREE.BoxGeometry(SW, 0.04, 1.6), metal(0xb0b6be), false); comb.position.set(0, 0.02, -0.8); landG.add(comb);
   const tact = new THREE.Mesh(new THREE.PlaneGeometry(17, 0.4), M(0xffd400)); tact.rotation.x = -Math.PI / 2; tact.position.set(1.4, 0.01, -2.5); landG.add(tact);
-  if (false) for (const s of [-1, 1]) { const cap = mesh(new THREE.CylinderGeometry(1.0, 1.0, 0.24, 24, 1, false, 0, Math.PI), M(0x121212, { roughness: 0.35 })); cap.rotation.set(0, Math.PI / 2, Math.PI / 2); cap.position.set(s * (SW / 2 + 0.12), 1.47 - 1.0, -0.6); cap.scale.set(1, 1, 1); landG.add(cap); }
   const gateZ = -4.0, gateM = M(0xd9dde3, { roughness: 0.35, metalness: 0.2 });
   const gx = [-2.1, 0.4, 2.9];
   const gates = gx.map(x => { const gg = makeGate(gateM); gg.position.set(x, 0, gateZ - 1.6); landG.add(gg); return gg; });
@@ -375,9 +374,8 @@ function buildSpace(stage) {
   const glass = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 2.0), new THREE.MeshStandardMaterial({ color: 0xcfefff, transparent: true, opacity: 0.25, roughness: 0.05, depthWrite: false })); glass.position.set(0, 2.3, 1.7); booth.add(glass);
   const inLight = new THREE.PointLight(0xfff2d0, 6, 8, 2); inLight.position.set(0, 3.2, 0); booth.add(inLight);
   const staff = makeFigure({ shirt: 0x1f3a6b, cap: 0x1f3a6b }); staff.g.position.set(0, -0.3, -0.2); staff.g.scale.setScalar(0.9); booth.add(staff.g);
-  const counterTop = bb(4.2, 0.12, 0.8, 0, 1.36, 1.5, M(0x8a6a48));
+  bb(4.2, 0.12, 0.8, 0, 1.36, 1.5, M(0x8a6a48));
   const signW = new THREE.Mesh(new THREE.PlaneGeometry(3.0, 0.6), new THREE.MeshBasicMaterial({ map: textTex(500, 100, 'きっぷ・精算', '#1d5fbf', '#fff', 64) })); signW.position.set(0, 3.9, 1.72); booth.add(signW);
-  void counterTop;
 
   const hero = makeHero(scene);
   const riders = makeRiders(scene, [
@@ -443,7 +441,7 @@ function buildSpace(stage) {
       moon.visible = false;
     } else if (isMoon) {
       earth.g.visible = false; moon.visible = true; moon.scale.setScalar(42);
-      moon.position.set(-75, lerp(18, -30, sstep(T.moon, T.gate, t)), 30); moon.rotation.y = 1.0 + (t - T.moon) * 0.05;
+      moon.position.set(-70, lerp(0, -40, sstep(T.moon, T.gate, t)), 30); moon.rotation.y = 1.0 + (t - T.moon) * 0.05;
     } else {
       earth.g.visible = false; moon.visible = true; moon.scale.setScalar(30); moon.position.set(-160, -120, 120);
     }
@@ -455,7 +453,7 @@ function buildSpace(stage) {
     } else if (isMoon) {
       const z = sstep(T.moon, T.gate, t);
       hero.head.getWorldPosition(tmp);
-      cam.position.set(6.8 - 0.6 * z, tmp.y + 0.3, tmp.z - 3.6); cam.lookAt(-6, tmp.y - 0.6, tmp.z + 3.0);
+      cam.position.set(5.6 - 0.5 * z, tmp.y + 3.4, tmp.z - 3.2); cam.lookAt(-6, tmp.y - 2.2, tmp.z + 2.4);
     } else if (t < T.tap - 0.6) {
       hero.g.getWorldPosition(tmp);
       cam.position.set(2.6, tmp.y + 6.2, tmp.z + 8.5); cam.lookAt(0.6, TAN * TOP_H + 2.0, -TOP_H - 5);
