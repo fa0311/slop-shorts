@@ -59,6 +59,15 @@ const { ctx } = createStage2D();   // 1080x1920 の canvas
 
 一覧にない物は、three.js の基本図形（`BoxGeometry` `SphereGeometry` `CylinderGeometry` `CapsuleGeometry` `TorusGeometry`、角を丸めた `RoundedBoxGeometry`）を組み合わせて、動画のフォルダの中で作ります。
 
+## 隠し絵：`lib/mosaic.js`
+
+たくさん並べた物の色分けで、引いて見ると文字や絵が浮かぶようにします。動画の中では説明しません。
+
+| 部品 | 呼び方 | 説明 |
+|---|---|---|
+| 文字 | `textMask(['114', '514'], 列数, 行数)` | true/false の配列。true のマスを目立つ色にする。添字は 行×列数＋列 |
+| 画像 | `await imageGrid('../../private/dot.png', 列数, 行数)` | 各マスの色の配列。画像は `private/` に置く（リポジトリには入らない） |
+
 ## 字幕：`ui`（`lib/ui.js`）
 
 毎コマ、表示したい部品を時刻 t つきで呼びます。呼ばなかった部品はそのコマでは消えます。
