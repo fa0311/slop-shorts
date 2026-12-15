@@ -16,7 +16,7 @@ export const T = {
   staffLeave: 18.0,
   shoji: 19.1,      // 障子が開く
   look: 19.2,
-  capyIn: 19.4, capyAt: 20.5, capySit: 20.9,
+  capyIn: 19.3, capyAt: 20.6, capySit: 20.9,
   count2: 20.9,
   raise2: 21.3, clink: 21.8,
   end: 23.0,

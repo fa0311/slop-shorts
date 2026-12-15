@@ -181,7 +181,7 @@ function buildSpace(stage) {
     rider.g.position.copy(p).addScaledVector(up, -EYE.y);
     const sh = 0.004 + 0.02 * sstep(14.8, 16.0, t);
     rider.head.position.set(EYE.x + sh * Math.sin(t * 53), EYE.y + sh * Math.sin(t * 67 + 1), EYE.z);
-    rider.head.rotation.set(PITCH - 0.3, 0, 0);
+    rider.head.rotation.set(PITCH - 0.17, 0, 0);
   }
   return { scene, cam, update, samples: () => 32, bloom: t => 0.35 + 0.9 * sstep(15.0, 16.0, t) };
 }
@@ -215,14 +215,14 @@ function buildEnd(stage) {
   const mouthW = hero.mouth.getWorldPosition(V3());
   const rider = makeRider(cam); scene.add(rider.g);
   const hand = makeHand(); rider.g.add(hand.g);
-  const eye = V3(), E1 = V3(HD.x, HD.y - 0.12, HD.z - 1.6), E2 = mouthW.clone().add(V3(0, 0, -0.25)), off = V3(), Y = V3(0, 1, 0);
+  const eye = V3(), E1 = V3(HD.x, HD.y + 0.34, HD.z - 1.6), E2 = mouthW.clone().add(V3(0, 0.07, -0.25)), off = V3(), Y = V3(0, 1, 0);
   const drift = (t, out) => { const tau = t - CUT.light; return out.set(0.15 * Math.sin(0.4 * tau), 0.1 * Math.sin(0.3 * tau), 0); };
   function update(t) {
     const tau = t - CUT.light, k = sstep(CUT.grab + 0.05, CUT.face, t), dk = sstep(CUT.dive, CUT.dive + 0.7, t);
     // 目の位置
     drift(Math.min(t, CUT.grab + 0.05), eye);
     eye.lerp(E1, k); eye.y += 1.0 * Math.sin(Math.PI * k); eye.lerp(E2, dk);
-    const yaw = Math.PI * k, pitch = lerp(PITCH, 0, k) + 0.6 * Math.sin(Math.PI * k);
+    const yaw = Math.PI * k, pitch = PITCH + 0.6 * Math.sin(Math.PI * k);
     rider.g.rotation.set(0, yaw, 0.06 * Math.sin(0.5 * tau) * (1 - k));
     off.copy(EYE).applyAxisAngle(Y, yaw); rider.g.position.copy(eye).sub(off);
     rider.head.position.copy(EYE); rider.head.rotation.set(pitch, 0, 0);

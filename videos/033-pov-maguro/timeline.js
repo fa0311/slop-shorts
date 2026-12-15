@@ -12,7 +12,7 @@ export const WIND = 6.4, PEEL = [8.25, 8.45, 8.7, 8.95, 9.2]; // 天井、壁4�
 // 主人公の前を通る時刻（n周目の長さの 0.85 の位置）
 export const PASS = n => LAP_T[n - 1] + 0.85 * (LAP_T[n] - LAP_T[n - 1]);
 export const REACH_N = [1, 2, 3, 4];
-export const CAP_T = PASS(6);
+export const CAP_T = PASS(6) - 0.25;
 // 心の声 [開始, 字幕の終わり, 字幕, 読み]
 export const VOICE = [
   [0.25, 1.7, 'ぼくは、マグロ', 'ぼくは、マグロ'],
@@ -20,7 +20,7 @@ export const VOICE = [
   [4.7, 5.65, '速くない？', '速くない？'],
   [7.55, 8.45, '止めてぇぇ', '止めてぇぇ'],
   [14.3, 15.3, '…きれい', 'きれい'],
-  [18.2, 18.85, 'あ', 'あ'],
+  [18.2, 19.0, 'あ', 'あ'],
   [19.8, 21.0, '取ってもらえた', '取ってもらえた'],
 ];
 export const VOICE_OPT = { voice: 'zundamon-ama', speed: 1.2 };
