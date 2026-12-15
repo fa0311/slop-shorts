@@ -7,7 +7,7 @@ export const T = {
   turn0: 14.6, turn1: 15.6, today: 15.8,
   type0: 16.6, type1: 19.2,
   hand: 19.2, take: 19.7, nod0: 19.8, nod1: 20.2, back0: 20.2, back1: 20.6,
-  next: 20.9, zoom0: 21.2, zoom1: 22.2, end: 22.5,
+  next: 20.7, zoom0: 20.9, zoom1: 21.7, end: 22.5,
 };
 // 人影の z（奥が −）
 export const ZK = [[0, -118], [1.8, -113], [5.0, -92], [8.0, -58], [10.8, -16], [13.2, -1.9]];

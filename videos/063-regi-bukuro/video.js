@@ -12,10 +12,10 @@ const { FPS, T, DUR } = TL;
 
 const TOP = 1.35;                         // 袋詰め台の天板の高さ
 const HERO = V3(0, 0, -0.75);
-const BASKET = V3(1.35, TOP, 0.6);
-const CLOTH = V3(0.62, TOP, 0.02);
-const KID_X = 2.5;
-const BAG = { w: 0.78, h: 0.85, ear: 0.32, d: 0.42 };
+const BASKET = V3(0.95, TOP, 0.72);
+const CLOTH = V3(-0.55, TOP, 0.12);
+const KID_X = 2.0;
+const BAG = { w: 0.64, h: 0.62, ear: 0.26, d: 0.36 };
 const SANS = '"Noto Sans CJK JP", sans-serif';
 const box = (w, h, d, mat, sh = true) => mesh(new THREE.BoxGeometry(w, h, d), mat, sh);
 const inRange = (t, a, b) => t >= a && t < b;
@@ -74,18 +74,18 @@ function buildStore(scene) {
 
 // ============ 袋詰め台 ============
 function buildCounter(scene) {
-  const top = box(6.0, 0.08, 1.6, M(0xe4e7ea, { roughness: 0.35 })); top.position.set(0.6, TOP - 0.04, 0.5); scene.add(top);
+  const top = box(6.0, 0.08, 1.6, M(0xc89a68, { roughness: 0.5 })); top.position.set(0.6, TOP - 0.04, 0.5); scene.add(top);
   const edge = box(6.0, 0.1, 0.04, M(0x8a96a3), false); edge.position.set(0.6, TOP - 0.05, 1.31); scene.add(edge);
-  const body = box(5.9, TOP - 0.1, 1.4, M(0xb9c1c9, { roughness: 0.7 })); body.position.set(0.6, (TOP - 0.1) / 2, 0.5); scene.add(body);
+  const body = box(5.9, TOP - 0.1, 1.4, M(0x5f7287, { roughness: 0.7 })); body.position.set(0.6, (TOP - 0.1) / 2, 0.5); scene.add(body);
   for (const x of [-1.6, 0.6, 2.8]) { const p = box(0.04, TOP - 0.3, 0.02, M(0x9aa4ae), false); p.position.set(x, (TOP - 0.1) / 2, 1.21); scene.add(p); }
 }
 
 // ============ レジ袋：前後の板（耳と U 字の口）、まち、底、内側の空洞 ============
 function bagShape() {
-  const { w, h, ear } = BAG, hw = w / 2, e = 0.2, s = new THREE.Shape();
+  const { w, h, ear } = BAG, hw = w / 2, e = 0.16, s = new THREE.Shape();
   s.moveTo(-hw, 0); s.lineTo(hw, 0); s.lineTo(hw, h + ear); s.lineTo(hw - e, h + ear); s.lineTo(hw - e, h + 0.04);
-  s.quadraticCurveTo(0, h - 0.2, -hw + e, h + 0.04); s.lineTo(-hw + e, h + ear); s.lineTo(-hw, h + ear); s.lineTo(-hw, 0);
-  for (const sx of [-1, 1]) { const p = new THREE.Path(); p.absellipse(sx * (hw - 0.1), h + ear * 0.55, 0.045, 0.07, 0, TAU, true); s.holes.push(p); }
+  s.quadraticCurveTo(0, h - 0.16, -hw + e, h + 0.04); s.lineTo(-hw + e, h + ear); s.lineTo(-hw, h + ear); s.lineTo(-hw, 0);
+  for (const sx of [-1, 1]) { const p = new THREE.Path(); p.absellipse(sx * (hw - 0.08), h + ear * 0.55, 0.04, 0.06, 0, TAU, true); s.holes.push(p); }
   return s;
 }
 const logoTex = canvasTex(512, 96, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = '#1f9a5a'; g.font = `bold 50px ${SANS}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('ありがとうございました', w / 2, h / 2 + 2); });
@@ -99,7 +99,7 @@ function makeBag(scene) {
   for (const s of [1, -1]) { const p = mesh(new THREE.PlaneGeometry(d, h), film); p.rotation.y = Math.PI / 2; p.position.set(s * w / 2, h / 2, 0); body.add(p); }
   const bottom = mesh(new THREE.PlaneGeometry(w, d), film); bottom.rotation.x = -Math.PI / 2; bottom.position.y = 0.004; body.add(bottom);
   const inner = mesh(new THREE.BoxGeometry(w - 0.02, h - 0.02, d - 0.02), M(0x8f9aa6, { side: THREE.BackSide, roughness: 0.8 }), false); inner.position.y = h / 2; body.add(inner);
-  const logo = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.116), new THREE.MeshBasicMaterial({ map: logoTex, transparent: true, depthWrite: false })); logo.position.set(0, h * 0.42, d / 2 + 0.004); body.add(logo);
+  const logo = new THREE.Mesh(new THREE.PlaneGeometry(0.54, 0.1), new THREE.MeshBasicMaterial({ map: logoTex, transparent: true, depthWrite: false })); logo.position.set(0, h * 0.42, d / 2 + 0.004); body.add(logo);
   // open：0（ぺたんこ）〜1（開いて奥行が出る）。sx：もむときの幅の縮み
   function set(open, sx = 1) {
     body.scale.set(sx, 1, lerp(0.05, 1, clamp(open, 0, 1.2)));
@@ -163,13 +163,13 @@ function buildBasket(scene, pos, s = 1, withIce = true) {
 
 // ============ 水たまり（アイスがとけた）としずく ============
 function buildPuddle(scene) {
-  const mat = new THREE.MeshStandardMaterial({ color: 0xf6dbe4, transparent: true, opacity: 0.85, roughness: 0.05, metalness: 0.1 });
-  const top = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.012, 40), mat); top.position.set(BASKET.x, TOP + 0.006, BASKET.z + 0.15); scene.add(top);
+  const mat = new THREE.MeshStandardMaterial({ color: 0xf2a9c0, transparent: true, opacity: 0.9, roughness: 0.05, metalness: 0.1 });
+  const top = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.012, 40), mat); top.position.set(BASKET.x, TOP + 0.006, BASKET.z + 0.05); scene.add(top);
   const fl = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.01, 40), mat); fl.position.set(BASKET.x, 0.006, 1.6); scene.add(fl);
   const stream = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 1, 8), mat); stream.position.set(BASKET.x, TOP / 2, 1.33); scene.add(stream);
   const drops = [0, 1, 2].map(() => { const d = new THREE.Mesh(new THREE.SphereGeometry(0.04, 12, 8), mat); scene.add(d); return d; });
   return t => {
-    const r = 0.06 + 0.5 * sstep(14.2, 17.0, t);
+    const r = 0.06 + 0.48 * sstep(14.2, 17.0, t);
     top.scale.set(r, 1, r);
     const fr = 0.35 * sstep(16.4, 17.4, t); fl.scale.set(Math.max(0.001, fr), 1, Math.max(0.001, fr));
     const on = t > 16.35;
@@ -190,7 +190,7 @@ function buildMain(stage) {
   lights(scene, stage, { amb: 0.6, sun: 1.4, pos: [2, 10, 7], range: 9 });
   buildStore(scene); buildCounter(scene);
   const basket = buildBasket(scene, BASKET);
-  const kidBasket = buildBasket(scene, V3(3.25, TOP, 0.35), 0.6, false);
+  const kidBasket = buildBasket(scene, V3(2.65, TOP, 0.35), 0.6, false);
   const puddle = buildPuddle(scene);
   const cloth = mesh(new RoundedBoxGeometry(0.45, 0.06, 0.32, 3, 0.025), M(0x3fa34d, { roughness: 0.95 })); cloth.position.set(CLOTH.x, TOP + 0.03, CLOTH.z); scene.add(cloth);
   const wind = buildWind(scene);
@@ -213,18 +213,19 @@ function buildMain(stage) {
     const f = makeFigure({ shirt: c, standing: true }); scene.add(f.g);
     const b = box(0.6, 0.3, 0.4, M(0xe5484d)); b.position.set(0, 1.15, 0.62); f.inner.add(b);
     f.armR.rotation.x = f.armL.rotation.x = -0.75;
-    return { f, at: TL.QUEUE[i], pos: V3(-1.05 - 0.3 * i, 0, -1.9 - 0.95 * i) };
+    return { f, at: TL.QUEUE[i], pos: V3(-1.1 - 0.8 * i, 0, -1.6 - 0.55 * i) };
   });
 
   const tmp = V3();
   const bagLocal = (b, x, y, z) => { b.g.updateMatrixWorld(true); return b.g.localToWorld(V3(x, y, z)); };
-  const EAR_X = BAG.w / 2 - 0.1, EAR_Y = BAG.h + BAG.ear * 0.55;
+  const EAR_X = BAG.w / 2 - 0.08, EAR_Y = BAG.h + BAG.ear * 0.55;
 
   // ---- 袋の姿勢 ----
   function poseBag(t) {
     let pos = V3(0, 1.42, -0.05), rx = 0, rz = 0, open = 0, sx = 1;
     if (inRange(t, T.knead, T.shake)) sx = 1 - 0.15 * (1 - Math.cos(TAU * 2 * (t - T.knead)));
     if (inRange(t, T.shake, T.blow)) { const k = Math.sin(TAU * 3 * (t - T.shake)) * sstep(T.shake, T.shake + 0.15, t) * (1 - sstep(T.blow - 0.15, T.blow, t)); pos.y += 0.12 * k; rz = 0.2 * k; }
+    if (inRange(t, T.blow, T.blowEnd + 0.3)) { pos.lerp(V3(0, 1.37, 0.12), sstep(T.blow, T.blow + 0.2, t) * (1 - sstep(T.blowEnd, T.blowEnd + 0.2, t))); }
     if (inRange(t, T.blow, T.blowEnd + 0.3)) open = 0.5 * sstep(T.puff, T.puffTop, t) * (1 - sstep(T.flat, T.flatEnd, t));
     // 台に寝かせる → ひとりでに立って開く → ぺたん
     const lay = sstep(T.putDown, T.putDownEnd, t);
@@ -253,7 +254,7 @@ function buildMain(stage) {
     if (rubbing) {
       const w = Math.sin(TAU * TL.RUB_HZ * t);
       R = bagLocal(bag, 0.1 + 0.02 * w, BAG.h - 0.02, 0.12);
-      hr.fingers.position.x = 0.04 * w; hr.thumb.position.y = 0.05 - 0.03 * w;
+      hr.fingers.position.x = 0.06 * w; hr.thumb.position.y = 0.05 - 0.05 * w;
       hr.g.rotation.y = 1.2;
       eye = [1, 0.75]; mouth = [1.2, 0.5];
     }
@@ -261,9 +262,9 @@ function buildMain(stage) {
     if (inRange(t, T.lick - 0.05, T.clothEnd + 0.2)) {
       const up = sstep(T.lick, T.lickEnd, t) * (1 - sstep(T.lookEnd, T.cloth, t));
       const toCloth = sstep(T.cloth, T.cloth + 0.3, t) * (1 - sstep(T.clothEnd, T.clothEnd + 0.2, t));
-      h.inner.rotation.x = 0.28 * toCloth;
-      const mouthP = V3(0.08, 2.32, HERO.z + 0.62), clothP = V3(CLOTH.x, TOP + 0.2 - 0.06 * bump(t, 6.0, 0.08), CLOTH.z);
-      R = R.clone().lerp(mouthP, up).lerp(clothP, toCloth);
+      h.inner.rotation.x = 0.12 * toCloth; h.inner.rotation.y = -0.15 * toCloth;
+      const mouthP = V3(-0.08, 2.32, HERO.z + 0.62), clothP = V3(CLOTH.x, TOP + 0.2 - 0.06 * bump(t, 6.0, 0.08), CLOTH.z);
+      L = L.clone().lerp(mouthP, up).lerp(clothP, toCloth);
       const lk = inRange(t, T.look, T.lookEnd) ? Math.sin(TAU * (t - T.look) / (T.lookEnd - T.look)) : 0;
       h.head.rotation.y = 0.7 * lk;
       eye = up > 0.5 ? [1.3, 1.3] : [1, 1]; mouth = up > 0.5 && t < T.look ? [1.2, 1.8] : [1, 0.6];
@@ -279,7 +280,7 @@ function buildMain(stage) {
     // 吹く
     if (inRange(t, T.blow, T.blowEnd)) {
       const k = sstep(T.blow, T.blow + 0.2, t) * (1 - sstep(T.blowEnd - 0.2, T.blowEnd, t));
-      h.inner.rotation.x = 0.18 * k; h.head.rotation.x = 0.35 * k;
+      h.inner.rotation.x = 0.1 * k; h.head.rotation.x = 0.3 * k;
       mouth = [lerp(1, 0.7, k), lerp(1, 2.2, k)]; eye = [1, lerp(1, 0.5, k)];
       if (t > T.puff && t < T.flat + 0.1) eye = [1.5, 1.5];
     }
@@ -333,7 +334,7 @@ function buildMain(stage) {
       const p = from.clone().lerp(inBag, k); p.y += 0.5 * Math.sin(Math.PI * k);
       m.position.copy(p);
     };
-    drop(kMilk, T.kidPut, V3(3.15, TOP + 0.2, 0.35)); drop(kApple, T.kidPut + 0.3, V3(3.35, TOP + 0.12, 0.35));
+    drop(kMilk, T.kidPut, V3(2.55, TOP + 0.2, 0.35)); drop(kApple, T.kidPut + 0.3, V3(2.75, TOP + 0.12, 0.35));
     // 腕
     const R = bagLocal(kidBag, 0.29, EAR_Y, 0.05), L = bagLocal(kidBag, -0.29, EAR_Y, 0.05);
     if (t < T.kidIn + 0.05) { kid.armR.quaternion.identity(); kid.armL.quaternion.identity(); kid.armR.rotation.x = 0.4 * Math.sin(TAU * 1.5 * t); kid.armL.rotation.x = -kid.armR.rotation.x; }
@@ -373,11 +374,11 @@ function buildMain(stage) {
     // カメラ
     const shot = TL.shotAt(t), tau = t - shot.from;
     let pos, look;
-    if (shot.name === 'close') { pos = V3(0.28, 2.4, 1.45); look = V3(0.02, 2.12, -0.1); pos.lerp(look, 0.06 * tau / 2); }
-    else if (shot.name === 'mid') { pos = V3(0.4, 2.3, 3.7); look = V3(0.05, 1.95, -0.2); pos.lerp(look, 0.04 * tau); }
-    else if (shot.name === 'kid') { pos = V3(5.4, 2.7, 2.6); look = V3(1.0, 1.8, -0.3); pos.lerp(look, 0.02 * tau); }
-    else if (shot.name === 'queue') { pos = V3(0.3, 3.6, 6.4); look = V3(-0.5, 1.6, -1.5); pos.lerp(look, 0.03 * tau); }
-    else if (shot.name === 'ice') { pos = V3(1.95, 2.3, 2.6); look = V3(1.2, 1.45, 0.7); pos.lerp(look, 0.08 * tau); }
+    if (shot.name === 'close') { pos = V3(0.25, 2.95, 1.75); look = V3(0.02, 2.0, -0.05); pos.lerp(look, 0.06 * tau / 2); }
+    else if (shot.name === 'mid') { pos = V3(0.4, 3.1, 4.3); look = V3(0.2, 2.4, 0.1); pos.lerp(look, 0.04 * tau); }
+    else if (shot.name === 'kid') { pos = V3(3.5, 2.45, 2.9); look = V3(1.55, 1.75, -0.5); pos.lerp(look, 0.02 * tau); }
+    else if (shot.name === 'queue') { pos = V3(-0.4, 3.5, 6.6); look = V3(-1.5, 1.7, -2.0); pos.lerp(look, 0.03 * tau); }
+    else if (shot.name === 'ice') { pos = V3(BASKET.x + 0.8, 3.0, 3.1); look = V3(BASKET.x - 0.1, 1.3, BASKET.z + 0.35); pos.lerp(look, 0.08 * tau); }
     else { pos = V3(0.35, 2.75, 3.3); look = V3(0.05, 1.95, -0.1); pos.lerp(look, 0.03 * tau); }
     cam.position.copy(pos); cam.lookAt(look);
   }

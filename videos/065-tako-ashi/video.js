@@ -274,13 +274,13 @@ function buildDust(stage) {
   const fluff = [];
   for (let i = 0; i < 14; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: softTex(), color: 0x6b6458, transparent: true, depthWrite: false, opacity: 0 })); sp.position.set((r() - 0.5) * 0.32, s.y + (r() - 0.3) * 0.2, s.z + 0.03 + r() * 0.1); scene.add(sp); fluff.push({ sp, at: lerp(TL.DUST.from, TL.DUST.to, r()), sc: 0.08 + 0.08 * r() }); }
   // 火花
-  const sparkM = () => new THREE.SpriteMaterial({ map: softTex(), color: new THREE.Color(1.0, 0.85, 0.45).multiplyScalar(2), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 });
+  const sparkM = () => new THREE.SpriteMaterial({ map: softTex(), color: new THREE.Color(1.0, 0.7, 0.2).multiplyScalar(2), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0, depthTest: false });
   const starTex = canvasTex(256, 256, (g, w, h) => {
     g.translate(128, 128); g.fillStyle = '#fff';
     for (let i = 0; i < 8; i++) { const L = i % 2 ? 70 : 126; g.save(); g.rotate(i * Math.PI / 4); g.beginPath(); g.moveTo(-7, 0); g.lineTo(0, -L); g.lineTo(7, 0); g.closePath(); g.fill(); g.restore(); }
     const gr = g.createRadialGradient(0, 0, 0, 0, 0, 40); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(-40, -40, 80, 80);
   });
-  const core = new THREE.Sprite(new THREE.SpriteMaterial({ map: starTex, color: new THREE.Color(1.0, 0.8, 0.3).multiplyScalar(1.6), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 })); core.position.set(0.04, s.y - 0.02, s.z + GAP * 0.6); scene.add(core);
+  const core = new THREE.Sprite(new THREE.SpriteMaterial({ map: starTex, color: new THREE.Color(1.0, 0.55, 0.1).multiplyScalar(2.0), transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, opacity: 0 })); core.position.set(0.12, s.y - 0.03, s.z + GAP * 0.6 + 0.05); core.renderOrder = 5; scene.add(core);
   const bits = [];
   for (let i = 0; i < 18; i++) { const b = new THREE.Sprite(sparkM()); scene.add(b); const a = r() * TAU, e = (r() - 0.2) * 1.2; bits.push({ b, d: V3(Math.cos(a) * Math.cos(e), Math.sin(e), Math.abs(Math.sin(a)) * 0.8 + 0.2).normalize(), v: 1.2 + 1.4 * r() }); }
   const flash = new THREE.PointLight(0xffd070, 0, 3, 1.5); flash.position.copy(core.position).add(V3(0, 0, 0.1)); scene.add(flash);
@@ -293,14 +293,14 @@ function buildDust(stage) {
     let ts = -9; for (const x of TL.SPARKS) if (t >= x - 0.02) ts = x;
     const tau = t - ts, live = tau >= 0 && tau < 0.25;
     const f = live ? Math.exp(-tau * 12) : 0;
-    core.scale.setScalar(0.45 * Math.min(1, tau / 0.03 + 0.3) * (live ? 1 : 0) + 0.001); core.material.opacity = f; core.material.rotation = ts * 3;
-    flash.intensity = 0.4 * f;
-    for (const b of bits) { if (!live) { b.b.material.opacity = 0; continue; } const q = core.position.clone().addScaledVector(b.d, b.v * tau * 1.1); q.y -= 2 * tau * tau; b.b.position.copy(q); b.b.scale.setScalar(0.03); b.b.material.opacity = Math.max(0, 1 - tau / 0.25); }
+    core.scale.setScalar(0.75 * Math.min(1, tau / 0.03 + 0.3) * (live ? 1 : 0) + 0.001); core.material.opacity = f; core.material.rotation = ts * 3;
+    flash.intensity = 0.5 * f;
+    for (const b of bits) { if (!live) { b.b.material.opacity = 0; continue; } const q = core.position.clone().addScaledVector(b.d, b.v * tau * 1.1); q.y -= 2 * tau * tau; b.b.position.copy(q); b.b.scale.setScalar(0.06); b.b.renderOrder = 5; b.b.material.opacity = Math.max(0, 1 - tau / 0.25); }
     const p0 = V3(0.95, 1.55, 2.0), look = V3(0, 1.08, 0.1);
     cam.position.copy(p0).lerp(look, 0.06 * sstep(CUT.s3, CUT.s4, t)); cam.lookAt(look);
   }
   const near = t => TL.SPARKS.some(x => t > x - 0.1 && t < x + 0.3);
-  return { scene, cam, update, samples: t => (near(t) ? 24 : 4), bloom: t => (near(t) ? 0.35 : 0.2) };
+  return { scene, cam, update, samples: t => (near(t) ? 24 : 4), bloom: t => (near(t) ? 0.3 : 0.2) };
 }
 
 // ============ ④自分に挿した延長コード ＋ 最後 ============

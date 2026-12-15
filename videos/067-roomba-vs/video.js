@@ -82,9 +82,9 @@ function makeSock() {
 
 // 靴下の休んだ形（つま先から履き口まで）。床の上、押される前の位置
 const REST = new THREE.CatmullRomCurve3([
-  V3(0.3, 0.42, -1.0), V3(0.45, 0.5, 0.2), V3(0.35, 0.42, 1.2), V3(0.8, 0.55, 1.9),
-  V3(1.6, 0.45, 2.1), V3(2.6, 0.6, 1.85), V3(3.6, 0.45, 2.2), V3(4.4, 0.42, 2.0),
-]);
+  V3(0.3, 0.4, -1.0), V3(0.38, 0.44, 0.2), V3(0.4, 0.42, 1.3), V3(0.7, 0.5, 1.95),
+  V3(1.4, 0.46, 2.15), V3(2.5, 0.5, 2.1), V3(3.5, 0.44, 2.2), V3(4.3, 0.42, 2.15),
+], false, 'centripetal');
 const SOCK_L = REST.getLength();
 const SUCKED = 3.0; // 半分のみこまれた長さ
 const NP = 40;
@@ -162,7 +162,7 @@ function buildRoom(stage) {
   const s2pts = S2.getSpacedPoints(NP - 1);
   const ref = makeFigure({ shirt: 0x202020, standing: true }); ref.g.scale.setScalar(5); scene.add(ref.g);
   // 審判らしく白い縦じま
-  for (let i = 0; i < 4; i++) { const s = mesh(new THREE.CapsuleGeometry(0.505, 0.6, 6, 16, 1), M(0xf4f4f4), false); s.scale.set(1, 1, 1); s.position.y = 1.55; s.rotation.y = i * Math.PI / 4; s.scale.set(0.12, 1, 1.002); ref.inner.add(s); }
+  for (let i = 0; i < 4; i++) { const s = mesh(new THREE.CapsuleGeometry(0.505, 0.6, 6, 16, 1), M(0xf4f4f4), false); s.scale.set(1, 1, 1); s.position.y = 1.55; s.rotation.y = i * Math.PI / 4; s.scale.set(0.3, 1, 1.002); ref.inner.add(s); }
   const redL = new THREE.PointLight(0xff2a2a, 0, 8, 2); scene.add(redL);
 
   // ---- 掃除機の動き（時刻だけで決まる） ----
@@ -176,7 +176,7 @@ function buildRoom(stage) {
     if (t >= T.spin0) h = spinAng(t);
     if (t >= T.grab) {
       const up = sstep(T.grab, T.up1, t), down = sstep(T.down0, T.down1, t);
-      p.lerpVectors(FLOOR, HOLD, up * (1 - down)); tilt = -0.25 * up * (1 - down);
+      p.lerpVectors(FLOOR, HOLD, up * (1 - down)); tilt = 0.7 * up * (1 - down);
       if (t >= T.pull0 && t < T.pull1 + 0.2) tilt += 0.08 * Math.sin(TAU * 7 * t);
       if (t >= T.down1) p.copy(FLOOR);
       h = 0;
@@ -291,7 +291,7 @@ function buildRoom(stage) {
     cam.position.copy(c.pos).add(V3(jam * Math.sin(TAU * 11 * t), jam * Math.cos(TAU * 13 * t), 0)); cam.lookAt(c.look);
   }
   const samples = t => (t >= T.spin0 && t < T.spin1 ? 32 : 8);
-  return { scene, cam, update, samples, bloom: () => 0.35, sockMid: t => { const p = sockPts(t).pts; return p[Math.floor(NP * 0.75)].clone(); } };
+  return { scene, cam, update, samples, bloom: () => 0.35, sockMid: t => { const p = sockPts(t).pts; return p[Math.floor(NP * 0.6)].clone(); } };
 }
 
 // カメラの通り道：[時刻, 位置, 注視点]。区間ごとにゆっくり動く
@@ -305,14 +305,14 @@ const CAM = [
   [9.5, [2.0, 2.2, 5.6], [0.3, 0.9, -1.6]],
   [9.9, [4.5, 6.5, 9], [0.3, 0.5, -1.5]],
   [12.3, [4.0, 6.0, 8.2], [0.3, 0.5, -1.5]],
-  [12.8, [3.0, 2.0, 7.5], [0.6, 1.4, -0.5]],
-  [15.0, [2.7, 1.9, 7.0], [0.6, 1.4, -0.5]],
+  [12.8, [7.0, 4.0, 7.2], [0.4, 0.4, -0.3]],
+  [15.0, [6.5, 3.7, 6.7], [0.4, 0.4, -0.3]],
   [15.8, [9, 6.5, 19], [0.5, 5, -5]],
   [17.8, [8.5, 6.8, 18], [0.5, 5, -5]],
   [18.4, [0.5, 7.5, 16], [0.5, 2.5, -10]],
   [20.1, [0.8, 7.2, 15], [0.5, 2.5, -10]],
-  [20.6, [3.5, 4.0, 4], [4, 1.2, -8]],
-  [22.4, [3.4, 3.6, 3], [4, 1.2, -8]],
+  [20.6, [3.0, 4.2, 3.0], [4, 1.8, -8]],
+  [22.4, [3.4, 3.0, 0.8], [4.2, 1.6, -8]],
 ];
 function camAt(t) {
   let i = 0; while (i < CAM.length - 2 && t >= CAM[i + 1][0]) i++;
@@ -356,7 +356,7 @@ function createHUD() {
       const p = sockMid(t).add(V3(0, 2.2, 0)).project(cam);
       const x = (p.x + 1) / 2 * 1080, y = (1 - p.y) / 2 * 1920;
       win.style.opacity = 1 - sstep(T.winEnd - 0.15, T.winEnd, t);
-      win.style.left = x + 'px'; win.style.top = Math.max(500, y) + 'px';
+      win.style.left = clamp(x, 330, 750) + 'px'; win.style.top = clamp(y, 860, 1250) + 'px';
       win.style.transform = `translate(-50%,-100%) rotate(-6deg) scale(${pop(t - T.win)})`;
     } else win.style.opacity = 0;
   };

@@ -7,7 +7,7 @@ import { DUR, FPS, T, R, D, N, GHOST_H, STEP, UP, RECOUNT, FLICK } from './timel
 
 export const meta = { title: '13段目がある階段', duration: DUR, fps: FPS };
 
-const STEP_C = 0x7d879c, GX = 8.2; // 13段目（用務員さん）の中心 x
+const STEP_C = 0x5f6a84, GX = 8.2; // 13段目（用務員さん）の中心 x
 
 // 立ち姿の脚を腰で振れるようにする（009 から写した）
 function legPivots(f) {
@@ -41,7 +41,7 @@ function buildMain(stage) {
   const scene = new THREE.Scene(); scene.background = new THREE.Color(0x101a36);
   scene.fog = new THREE.Fog(0x101a36, 22, 40);
   const cam = new THREE.PerspectiveCamera(50, W / H, 0.1, 200);
-  const sun = lights(scene, stage, { amb: 1.1, sun: 1.3, pos: [-5, 12, 10], range: 12, env: 0.35 });
+  const sun = lights(scene, stage, { amb: 0.6, sun: 0.75, pos: [-5, 12, 10], range: 12, env: 0.35 });
   sun.color.set(0xa9c2ff);
   const hemi = scene.children.find(o => o.isHemisphereLight); hemi.color.set(0x9db4ff); hemi.groundColor.set(0x2a3150);
 
@@ -92,7 +92,7 @@ function buildMain(stage) {
   const moon = new THREE.SpotLight(0xb8ccff, 60, 30, 0.6, 0.6, 1.2); moon.position.set(4.0, 7.2, -2.0); moon.target.position.set(5.5, 2.5, 3); scene.add(moon, moon.target);
 
   // 時計（踊り場の上の壁）
-  const clock = new THREE.Group(); clock.position.set(7.6, 7.75, WZ + 0.08); scene.add(clock);
+  const clock = new THREE.Group(); clock.position.set(8.4, 7.1, WZ + 0.08); scene.add(clock);
   const face = new THREE.Mesh(new THREE.CircleGeometry(0.55, 48), new THREE.MeshBasicMaterial({ map: canvasTex(512, 512, (c, w) => {
     c.fillStyle = '#e8e6dc'; c.fillRect(0, 0, w, w); c.fillStyle = '#222';
     for (let i = 0; i < 12; i++) { c.save(); c.translate(w / 2, w / 2); c.rotate(i * TAU / 12); c.fillRect(-7, -w / 2 + 18, 14, i % 3 ? 34 : 60); c.restore(); }
@@ -119,7 +119,7 @@ function buildMain(stage) {
 
   // 13段目（うすく光る段）。中に用務員さんが寝ている
   const ghostGeo = new THREE.BoxGeometry(1.2, GHOST_H, 3.2); ghostGeo.translate(0, GHOST_H / 2, 0);
-  const ghostM = M(STEP_C, { roughness: 0.8, emissive: 0x9fb8ff, emissiveIntensity: 0, transparent: true, opacity: 0 });
+  const ghostM = M(STEP_C, { roughness: 0.8, emissive: 0x6f8cff, emissiveIntensity: 0, transparent: true, opacity: 0 });
   const ghost = mesh(ghostGeo, ghostM); ghost.position.set(GX, N * R, 0); scene.add(ghost);
   const gLineM = M(0xffffff, { emissive: 0xffffff, emissiveIntensity: 0.6, transparent: true, opacity: 0 });
   const gLine = mesh(new THREE.BoxGeometry(0.07, 0.07, 3.22), gLineM, false); gLine.position.set(-0.565, GHOST_H - 0.03, 0); ghost.add(gLine);
@@ -153,7 +153,7 @@ function buildMain(stage) {
       const to = P(k); if (k === 13) to.y = N * R + GHOST_H * (1 - dip(t));
       pos = P(k - 1).lerp(to, e); pos.y += 0.18 * Math.sin(Math.PI * u);
     }
-    if (t >= T.hop0) { const h = sstep(T.hop0, T.hop1, t); pos = V3(lerp(GX, 7.4, h), lerp(N * R + GHOST_H * (1 - dip(t)), N * R, h) + 0.35 * Math.sin(Math.PI * h), 0); u = 1; }
+    if (t >= T.hop0) { const h = sstep(T.hop0, T.hop1, t); pos = V3(lerp(GX, 11 * D + D / 2, h), lerp(N * R + GHOST_H * (1 - dip(t)), 11 * R, h) + 0.35 * Math.sin(Math.PI * h), 0); u = 1; }
     hero.g.position.copy(pos);
     // 向き：+x。数え直しで下（−x）を向く
     hero.g.rotation.y = lerp(Math.PI / 2, -Math.PI / 2, sstep(T.turn0, T.turn1, t));
@@ -190,14 +190,14 @@ function buildMain(stage) {
     ghost.scale.set(1, 1 - dip(t) * 1.0, 1);
 
     // ---- 用務員さん
-    jan.g.scale.setScalar(t >= T.ghost1 ? JS : 0);
+    const js = t >= T.ghost1 ? JS : 0; jan.g.scale.set(js, js, js * (1 - dip(t)));
     const L = 1 - sstep(T.stand0, T.stand1, t); // 1 = 寝ている
     const woke = t >= T.wake;
     jan.g.rotation.x = Math.PI / 2 * L;
     const breathe = woke ? 0 : 0.05 * Math.sin(TAU * (t - T.snore[0]) / 0.7);
     jan.body.scale.set(1, 1, 1 - 0.3 * L + breathe * L);
-    jan.head.position.z = -0.18 * L; jan.head.rotation.y = Math.PI / 2 * L * (woke ? 0.7 : 1);
-    jan.head.rotation.x = woke ? -0.25 * L : 0;
+    jan.head.position.z = -0.18 * L; jan.head.rotation.y = 2.1 * L;
+    jan.head.rotation.x = 0.6 * L;
     for (const e of jan.eyes) e.scale.set(1, woke ? 1.3 : 0.15, 1);
     const ww = sstep(T.walk0, T.walk0 + 0.25, t), wx = sstep(T.walk0 + 0.1, T.walk1, t);
     jan.g.position.set(lerp(GX, 13, wx), lerp(N * R + 0.22, N * R, 1 - L) + 0.06 * (woke ? Math.exp(-(t - T.wake) * 6) * Math.sin(Math.min(t - T.wake, 0.5) * 12) : 0), -1.4 + 0.9 * (1 - L));
@@ -216,13 +216,13 @@ function buildMain(stage) {
     camPos.set(f.x - 1.0 + pan, f.y + 2.4, 7.6 * push); camLook.set(f.x + 0.6 + pan, f.y + 1.1, 0);
     const ci = sstep(T.camIn0, T.camIn1, t), st = sstep(T.stand0, T.stand1 + 0.3, t), zin = sstep(T.wake, T.walk0, t);
     if (ci > 0) {
-      const cp = V3(9.9, 7.6 + 0.6 * st, 3.6).lerp(V3(GX, 5.8, 0.1), 0.04 * zin), cl = V3(8.0, 5.8 + 0.6 * st, 0.1);
+      const cp = V3(10.3 + 0.8 * st, 8.7 + 0.2 * st, 2.6 + 2.6 * st).lerp(V3(GX, 5.8, 0.1), 0.04 * zin), cl = V3(8.5, 5.6 + 0.9 * st, 0.2);
       camPos.lerp(cp, ci); camLook.lerp(cl, ci);
     }
     const co = sstep(T.camOut0, T.camOut1, t);
     if (co > 0) {
       const zp = 0.04 * sstep(T.camOut1, DUR, t);
-      const cp = V3(3.8, 4.6, 15.5).lerp(V3(3.8, 3.0, 0), zp), cl = V3(3.8, 3.0, 0);
+      const cp = V3(-2.6, 2.8, 4.8).lerp(V3(4.8, 4.2, -0.2), zp), cl = V3(4.8, 4.2, -0.2);
       camPos.lerp(cp, co); camLook.lerp(cl, co);
     }
     cam.position.copy(camPos); cam.lookAt(camLook);
