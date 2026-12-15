@@ -10,7 +10,7 @@ import * as TL from './timeline.js';
 
 export const meta = { title: 'この動画はループしています', duration: TL.DUR, fps: TL.FPS };
 const { FPS, DUR, T } = TL;
-const CUP_X = -0.05, R = 5.5, WALL_H = 6.5, CAM_Y = 2.8, CAM_R = 1.0, PITCH = 0.2, POSTER_Y = 3.9;
+const NX = -0.3, CUP_X = 0.1, R = 5.5, WALL_H = 6.5, CAM_Y = 2.8, CAM_R = 1.0, PITCH = 0.2, POSTER_Y = 3.45, NORTH_POSTER_Y = 3.1, NORTH_S = 0.8;
 const glowM = (hex, k = 1) => new THREE.MeshBasicMaterial({ color: new THREE.Color(hex).multiplyScalar(k) });
 
 // ============ 部屋 ============
@@ -150,22 +150,24 @@ function buildRoom(stage) {
   const POSTERS = [['この動画は', 'ループしています'], ['いま何周目？'], ['1周ごとに', '1つだけ変わります'], ['うそです']];
   POSTERS.forEach((lines, k) => {
     const p = makePoster(lines), a = k * Math.PI / 2;
-    p.position.set(Math.sin(a) * (R - 0.03), POSTER_Y, -Math.cos(a) * (R - 0.03)); p.rotation.y = -a; scene.add(p);
+    p.position.set(Math.sin(a) * (R - 0.03), k ? POSTER_Y : NORTH_POSTER_Y, -Math.cos(a) * (R - 0.03)); p.rotation.y = -a; scene.add(p);
   });
 
   // ---- 北：机と人物 ----
+  // 題名の下に貼り紙、その下に人物が来るよう、北の物はまとめて NORTH_S 倍にする（人物の足元 z=-4.5 を中心に縮める）。座標は縮める前の値で書く
+  const north = new THREE.Group(); north.scale.setScalar(NORTH_S); north.position.set(0, 0, -4.5 * (1 - NORTH_S)); scene.add(north);
   const deskM = M(0x8a5a33, { roughness: 0.5 });
-  const desk = mesh(new THREE.BoxGeometry(2.8, 0.12, 1.2), deskM); desk.position.set(0, 1.45, -3.6); scene.add(desk);
-  for (const x of [-1.3, 1.3]) for (const z of [-4.1, -3.1]) { const l = mesh(new THREE.BoxGeometry(0.1, 1.39, 0.1), M(0x5a3a22)); l.position.set(x, 0.695, z); scene.add(l); }
-  const hero = makeFigure({ shirt: 0x3b6fb6 }); hero.g.position.set(0, 0, -4.5); scene.add(hero.g);
+  const desk = mesh(new THREE.BoxGeometry(2.8, 0.12, 1.2), deskM); desk.position.set(NX, 1.45, -3.6); north.add(desk);
+  for (const x of [-1.3, 1.3]) for (const z of [-4.1, -3.1]) { const l = mesh(new THREE.BoxGeometry(0.1, 1.39, 0.1), M(0x5a3a22)); l.position.set(NX + x, 0.695, z); north.add(l); }
+  const hero = makeFigure({ shirt: 0x3b6fb6 }); hero.g.position.set(NX, 0, -4.5); north.add(hero.g);
   hero.armL.rotation.set(-0.9, 0, 0.25);
-  const cup = makeCup(); cup.g.position.set(CUP_X, 1.51, -3.4); scene.add(cup.g);
-  const kettle = makeKettle(); scene.add(kettle.g);
-  const water = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 1, 12), new THREE.MeshStandardMaterial({ color: 0x5fb8ff, transparent: true, opacity: 0.85, roughness: 0.1 })); scene.add(water);
+  const cup = makeCup(); cup.g.position.set(CUP_X, 1.51, -3.4); north.add(cup.g);
+  const kettle = makeKettle(); north.add(kettle.g);
+  const water = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 1, 12), new THREE.MeshStandardMaterial({ color: 0x5fb8ff, transparent: true, opacity: 0.85, roughness: 0.1 })); north.add(water);
   const steamM = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, depthWrite: false });
-  const cupSteam = [0, 1, 2, 3].map(() => { const s = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 8), steamM); scene.add(s); return s; });
-  const SHOULDER = V3(0.6, 1.98, -4.5);
-  const UP = V3(0.8, 2.5, -3.4), REST = V3(0.95, 2.02, -3.65);
+  const cupSteam = [0, 1, 2, 3].map(() => { const s = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 8), steamM); north.add(s); return s; });
+  const SHOULDER = V3(NX + 0.6, 1.98, -4.5);
+  const UP = V3(0.85, 2.95, -3.4), REST = V3(0.9, 2.02, -3.65);
   const d = V3(), tipW = V3(), cupTop = V3();
 
   // ---- 東：たらいとカピバラ ----
@@ -214,7 +216,7 @@ function buildRoom(stage) {
     kettle.g.position.copy(ks.pos); kettle.g.rotation.set(0, 0, ks.tilt);
     d.copy(ks.pos).sub(SHOULDER).normalize();
     hero.armR.rotation.set(Math.atan2(-d.z, -d.y), 0, Math.asin(d.x));
-    hero.head.rotation.set(0.15 + 0.1 * sstep(0, 0.5, u) * (1 - sstep(2.6, 3.2, u)), 0, 0);
+    hero.head.rotation.set(0.05 + 0.08 * sstep(0, 0.5, u) * (1 - sstep(2.6, 3.2, u)), 0, 0);
     const blink = [1.2, 6.0, 12.0, 18.8].some(b => u >= b && u < b + 0.12);
     hero.eyes.forEach(e => e.scale.y = blink ? 0.15 : 1);
     const cs = cupState(u);
@@ -222,7 +224,7 @@ function buildRoom(stage) {
     cup.lidP.rotation.x = -2.75 * cs.lid;
     cup.noodle.scale.set(1, Math.max(0.001, cs.noodle), 1); cup.noodle.visible = cs.noodle > 0.01;
     scene.updateMatrixWorld();
-    kettle.tip.getWorldPosition(tipW); cupTop.set(cup.g.position.x, 1.51 + 0.42, -3.4);
+    kettle.tip.getWorldPosition(tipW); north.worldToLocal(tipW); cupTop.set(cup.g.position.x, 1.51 + 0.42, -3.4);
     const pouring = ks.tilt > 0.45;
     water.visible = pouring;
     if (pouring) { const len = tipW.distanceTo(cupTop); water.position.copy(tipW).add(cupTop).multiplyScalar(0.5); water.scale.set(1, len, 1); water.quaternion.setFromUnitVectors(V3(0, 1, 0), V3().subVectors(tipW, cupTop).normalize()); }
@@ -250,7 +252,7 @@ function buildRoom(stage) {
     else if (u >= T.turnEnd && u < T.backEnd) { z = lerp(4.25, 2.9, (u - T.turnEnd) / (T.backEnd - T.turnEnd)); yawR = Math.PI; }
     else if (u >= T.backEnd && u < T.turn2End) yawR = Math.PI + Math.PI * sstep(T.backEnd, T.turn2End, u);
     const bounce = u >= T.bump && u < T.bump + 0.3 ? 0.05 * Math.sin(Math.PI * (u - T.bump) / 0.3) : 0;
-    roomba.g.position.set(0.4, bounce, z); roomba.g.rotation.y = yawR;
+    roomba.g.position.set(-0.1, bounce, z); roomba.g.rotation.y = yawR;
     const moving = u >= T.go && u < T.turn2End;
     roomba.brush.rotation.y = moving ? -TAU * 3 * (u - T.go) : 0;
     roomba.ledM.color.set(u >= T.bump && u < T.bump + 0.5 ? 0xff3030 : 0x3dff6a).multiplyScalar(1.5);
@@ -260,6 +262,14 @@ function buildRoom(stage) {
 
 export default function ({ ui }) {
   const stage = createStage(), room = buildRoom(stage);
-  function frame(t) { stage.draw(room, t, FPS); }
+  // 検査が冒頭の題名を求めるので、北の壁を向いている間（つなぎ目をまたいで TITLE_IN〜TITLE_OUT）だけ題名を出す。
+  // 最後と最初のコマを同じにするため、跳ねる登場はさせず、つなぎ目の前でゆっくり現れる。
+  const TITLE = 'この動画は<br><b>ループしています</b>';
+  function frame(t) {
+    stage.draw(room, t, FPS);
+    const u = ((t % DUR) + DUR) % DUR;
+    if (u < TL.TITLE_OUT) ui.title(u, TITLE, { from: -DUR, to: TL.TITLE_OUT });
+    else if (u >= TL.TITLE_IN) { ui.title(u - DUR, TITLE, { from: -DUR, to: TL.TITLE_OUT }); ui.el.title.style.opacity = sstep(TL.TITLE_IN, TL.TITLE_IN + 0.3, u); }
+  }
   return { frame };
 }

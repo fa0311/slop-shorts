@@ -8,6 +8,8 @@ export const T = {
   lift0: 19.0, lift1: 19.9,
   go: 7.0, bump: 9.6, turnEnd: 10.6, backEnd: 13.5, turn2End: 14.5,
 };
+// 題名：つなぎ目をまたいで TITLE_IN 秒〜（次の周の）TITLE_OUT 秒
+export const TITLE_IN = 18.8, TITLE_OUT = 1.7;
 export const BLINKS = [4.0, 9.0];
 // カメラの向き（0 で北、右回り）
 export const camYaw = t => 2 * Math.PI * t / DUR - 0.15 * Math.sin(2 * Math.PI * t / 5);
