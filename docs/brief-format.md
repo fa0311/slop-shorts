@@ -26,3 +26,13 @@
   - 2D の物理（matter-js）：`videos/013-ball-double/`
   - 自前の文字（DOM）と読み上げ：`videos/014-sushi-4sen/`、`docs/voice.md`
 - 声を使う動画は、`node tools/say.mjs "文"` で長さを調べてから時刻を決める。早口（speed 1.3〜1.5）でよい。
+
+## 作業の決まり（作る担当）
+
+- 編集してよいのは自分の `videos/<id>/` の中だけ。`lib/` `tools/` とほかの動画フォルダは読むだけ（自分のフォルダへ写すのはよい）。
+- 絵は時刻 t だけから決める。`Math.random()` や前のコマからの足し込みは使わない（先に計算した配列を読むのはよい）。乱数は `rng(種)`。
+- 読む順：`AGENTS.md` → このファイル → `skills/make-video/SKILL.md` → `docs/script-format.md` → `docs/parts.md`（声を使うなら `docs/voice.md`）。3D の作り込みの基準は `videos/005-atatame/`。
+- 静止画は `node tools/render.mjs <id> --stills 秒,秒,...`、本番は `node tools/render.mjs <id>`。ほかの担当も同時に書き出しているので、時間がかかっても待つ。
+- 本番の書き出しが終わって「検査: 問題なし」を自分で見てから報告する。書き出しを裏で走らせたまま終わらない。
+- git の commit や push はしない。
+- 報告は 10行以内：検査の結果、brief から変えた点、うまくいかなかった点。
