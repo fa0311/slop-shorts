@@ -18,6 +18,9 @@ export default function (s) {
     const o = new Float32Array(NB); for (let b = 0; b < NB; b++) { let a = 0; for (let q = -3; q <= 3; q++) a += h[Math.min(NB - 1, Math.max(0, b + q))]; o[b] = a / 7; }
     return o;
   });
+  // 赤ちゃんの管へ寄っている間は、ほかの音を下げて「ぽと」を聞かせる
+  const zoomed = t => t > T.BEAT(15) - 0.3 && t < T.BEAT(18);
+  const duck = t => 1 - 0.55 * Math.min(1, Math.max(0, Math.min(t - (T.BEAT(15) - 0.45), T.BEAT(18) - t) / 0.3));
   const at = (k, t) => rate[k][Math.min(NB - 1, Math.max(0, Math.floor(t / BIN)))];
 
   // ドン：1秒ごと。チンが半音ずつ上がる
@@ -26,15 +29,14 @@ export default function (s) {
   T.TUBES.forEach(tb => { if (tb.from > 1) { s.pop(T.BEAT(tb.from), 0.45); s.swish(T.BEAT(tb.from) - 0.1, 0.18, 0.3); } });
 
   // 赤ちゃん：ぽと。寄っている間は大きく
-  const zoomed = t => t > T.BEAT(15) - 0.3 && t < T.BEAT(18);
-  sim.tubes[0].land.forEach((t, i) => poto(s, t, 520 + 6 * (i % 4) * 20, zoomed(t) ? 0.42 : 0.2));
+  sim.tubes[0].land.forEach((t, i) => poto(s, t, 520 + 6 * (i % 4) * 20, zoomed(t) ? 0.5 : 0.2));
   // 雷とスマホ：ぽつぽつ（粒ごと）。だんだん高く
   [1, 2].forEach(k => sim.tubes[k].land.forEach((t, i) => { if (Number.isFinite(t)) tick(s, t, (k === 1 ? 1400 : 1900) * 2 ** ((t / T.DUR) * 0.6), zoomed(t) ? 0.025 : 0.05); }));
   // 検索：ざらざら（中くらいの雑音）
-  s.noise(0, T.DUR, 1, () => 0.35, e => 0.35 * Math.min(1, at(3, e) / 110) * (1 - (e > T.WAVE.to ? Math.min(1, (e - T.WAVE.to) * 3) : 0)));
+  s.noise(0, T.DUR, 1, () => 0.35, e => 0.35 * duck(e) * Math.min(1, at(3, e) / 110) * (1 - (e > T.WAVE.to ? Math.min(1, (e - T.WAVE.to) * 3) : 0)));
   // メール：ごうっ（低く太い雑音）。あふれてからは床がたまる音も重ねる
-  s.noise(0, T.DUR, 1, () => 0.05, e => 0.9 * Math.min(1, at(4, e) / 420) * (1 - (e > T.WAVE.to ? Math.min(1, (e - T.WAVE.to) * 2.5) : 0)));
-  s.noise(T.FLOOR_KEYS[0][0], T.WAVE.to - T.FLOOR_KEYS[0][0], 1, () => 0.02, e => 0.5 * Math.min(1, e / 4));
+  s.noise(0, T.DUR, 1, () => 0.05, e => 0.9 * duck(e) * Math.min(1, at(4, e) / 420) * (1 - (e > T.WAVE.to ? Math.min(1, (e - T.WAVE.to) * 2.5) : 0)));
+  s.noise(T.FLOOR_KEYS[0][0], T.WAVE.to - T.FLOOR_KEYS[0][0], 1, () => 0.02, e => 0.5 * duck(e + T.FLOOR_KEYS[0][0]) * Math.min(1, e / 4));
   // あふれる瞬間：ドーン
   s.boom(T.BEAT(10) + 0.2, 0.55);
   s.swish(T.BEAT(10) + 0.15, 0.35, 0.5);

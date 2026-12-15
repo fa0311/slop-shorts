@@ -47,6 +47,9 @@ export default function ({ ui }) {
     const n = (FB - level) / T.ROW_H; if (n < 0) return;
     const rFull = Math.floor(n), frac = n - rFull;
     const c0 = Math.floor(v.l / T.D) - 1, c1 = Math.ceil(v.r / T.D) + 1, s = T.D * 1.05;
+    // 玉のすき間から後ろが透けないように、下地を塗る
+    const yb = FB - rFull * T.ROW_H + T.D * 0.2;
+    if (yb < v.b) { ctx.fillStyle = '#6d7596'; ctx.fillRect(v.l - 20, yb, v.r - v.l + 40, v.b - yb + 20); }
     for (let r = 0; r <= rFull + 1; r++) {
       const y = FB - r * T.ROW_H; if (y < v.t - T.D || y > v.b + T.D) continue;
       const off = r % 2 ? T.D / 2 : 0;

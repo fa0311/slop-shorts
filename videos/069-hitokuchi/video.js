@@ -371,7 +371,7 @@ function buildIn(stage) {
     }
   }
   const anchors = {
-    friend: () => friend.head.getWorldPosition(V3()).add(V3(-0.8, 0.95, 0)),
+    friend: () => friend.head.getWorldPosition(V3()).add(V3(-1.2, 0.35, 0)),
   };
   return { scene, cam, update, samples: t => (Math.abs(t - B[Math.max(0, curBite(t))]) < 0.25 ? 16 : 8), bloom: () => 0.15, anchors };
 }
@@ -500,7 +500,7 @@ export default function ({ ui }) {
   const sc = { in: buildIn(stage), shop: buildShop(stage), city: buildCity(stage), space: buildSpace(stage) };
   sc.end = sc.in;
   const pickScene = t => { let s = 'in'; for (const [ts, n] of TL.CUTS) if (t >= ts) s = n; return sc[s]; };
-  const sizeParts = s => { const m = s.match(/^([\d.]+)(\D+)$/); return [m[1], m[2]]; };
+  const sizeParts = s => { const m = s.match(/^([\d.]+)(\D+)$/); return m ? [m[1], m[2]] : [s, '']; };
   ui.el.title.style.fontSize = '80px';
   function frame(t) {
     const S = pickScene(t);

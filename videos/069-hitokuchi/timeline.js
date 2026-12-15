@@ -35,8 +35,8 @@ export const SIGN_TILT = [14.3, 14.9];      // 看板がかたむく
 export const END = { drift0: 21.9, drift1: 22.7, wipe: 22.75, bill: 23.3, say: 23.45, flat: 23.75 };
 export const BUBBLE_END = [23.45, DUR, '割り勘ね'];
 
-// 丸札：10g から倍々。i 口目 = 10 × 2^(i-1) g
-export const SIZES = ['10g', '20g', '40g', '80g', '160g', '320g', '640g', '1.28kg', '2.56kg', '5.12kg', '10.24kg'];
+// 丸札：7口目までは 10g から倍々（i 口目 = 10 × 2^(i-1) g）。8口目からは重さでなく、かじった物の名前
+export const SIZES = ['10g', '20g', '40g', '80g', '160g', '320g', '640g', '店ごと', 'ビルごと', '街ごと', '地球ごと'];
 
 export const VOICE_OPT = { voice: 'zundamon-ama', speed: 1.2 };
 export const VOICE_TEXT = 'ひとくちちょうだい';

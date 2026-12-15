@@ -5,7 +5,7 @@ export const FPS = 30, DUR = 23.0;
 export const T = {
   titleEnd: 1.7,
   gWalk0: 0.2, gWalk1: 2.1, doorClose0: 2.0, doorClose1: 2.4,
-  s1: 2.4, s2: 4.0, s3: 5.5,
+  s1: 2.0, s2: 3.7, s3: 5.15,
   g4end: 8.0, g7start: 8.25, g7end: 9.2,
   wave0: 9.5, wave1: 11.3,
   fly0: 12.3, fly1: 14.6, car2a: 13.0, car2b: 14.4,
