@@ -340,7 +340,7 @@ function buildMain(stage) {
 
 export default function ({ ui }) {
   const stage = createStage(), main = buildMain(stage);
-  ui.el.stamp.style.top = '1545px'; // 皿とプリンのすき間を札で隠さない
+  ui.el.stamp.style.top = '1490px'; // 皿とプリンのすき間を札で隠さない
   function frame(t) {
     stage.draw(main, t, FPS);
     ui.title(t, '<b>プッチン</b>できない<br>プリン', { to: T.title });
@@ -348,6 +348,8 @@ export default function ({ ui }) {
     if (t >= T.title) {
       const n = Math.floor(Math.max(0, Math.min(t, T.land) - T.snap));
       ui.counter(t, { pill: '待ち時間', num: String(n), unit: '秒', popAt: n > 0 ? T.snap + n : T.snap });
+      // 落ちでは人物の顔（横線の目）を見せるため、数字を消す
+      ui.el.counter.style.opacity = 1 - sstep(T.counterOff, T.counterOff + 0.3, t);
     }
     ui.stamp(t, TL.STAMPS);
     ui.flash(t, T.land, { pre: 0.03, post: 0.2 });

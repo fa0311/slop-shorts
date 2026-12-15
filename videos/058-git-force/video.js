@@ -20,7 +20,7 @@ const SHIRTS = [0xe5484d, 0x22b573, 0xf5b301, 0x9b59b6, 0x14b8a6, 0xff6fa8];
 const HERO = 0x2f7df6, SHARED = 0xb4bac4;
 const HEIGHTS = [9, 7, 11, 8, 10, 7];              // 同僚の塔の自分の箱の数（共有の箱 2 個の上に積む）
 const TB = 0.42, TS = 0.44;                        // 机の塔の箱の大きさと間隔
-const towerPos = i => V3(CX[i] + 1.0, DESK_TOP, 0.05);
+const towerPos = i => V3(CX[i] - 1.0, DESK_TOP, 0.05);
 // 共有の塔（main）
 const MX = -11.2, MZ = -2.3, MB = 0.62, MS = 0.65, MCOLS = 4, MROWS = 12, MBASE = 0.5;
 const mainPos = (r, c) => V3(MX + (c - 1.5) * MS, MBASE + MS / 2 + r * MS, MZ);
@@ -144,7 +144,7 @@ function build(stage) {
 
   // 共有の塔（main）
   box(MCOLS * MS + 0.4, MBASE, 1.0, M(0x374151), MX, MBASE / 2, MZ);
-  const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.5), new THREE.MeshBasicMaterial({ map: signTex(), transparent: true })); sign.position.set(MX, MBASE + MROWS * MS + 0.55, MZ + 0.1); scene.add(sign);
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.44), new THREE.MeshBasicMaterial({ map: signTex(), transparent: true })); sign.position.set(MX, MBASE / 2, MZ + 0.51); scene.add(sign);
 
   // 箱（全部まとめて InstancedMesh）
   const r = rng(580), col = new THREE.Color();
@@ -277,18 +277,20 @@ function build(stage) {
 
   // カメラの位置（時刻・位置・見る点・画角）
   const CAMS = [
-    [0.0, V3(15.5, 8.5, 10.5), V3(-4.5, 3.4, -1.5), 44],
-    [4.0, V3(14.0, 8.0, 9.6), V3(-4.5, 3.4, -1.5), 44],
-    [4.6, V3(-9.8, 5.2, 9.0), V3(-11.0, 4.6, -2.3), 42],
-    [7.4, V3(-9.8, 5.0, 8.4), V3(-11.0, 4.4, -2.3), 42],
-    [7.9, V3(8, 8.5, 12.5), V3(-3.6, 2.8, -0.8), 44],
-    [10.9, V3(9, 8.2, 11.8), V3(-3.0, 2.8, -0.8), 44],
+    [0.0, V3(17, 6.5, 4.2), V3(-7.5, 3.6, -1.5), 44],
+    [1.6, V3(16, 6.3, 4.2), V3(-7.5, 3.6, -1.5), 44],
+    [2.0, V3(8.7, 4.2, 6.5), V3(5.5, 2.5, -1), 44],
+    [4.0, V3(8.5, 4.0, 5.9), V3(5.5, 2.5, -1), 44],
+    [4.6, V3(-9.8, 5.0, 10.6), V3(-11.0, 4.2, -2.3), 42],
+    [7.4, V3(-9.8, 4.9, 10.0), V3(-11.0, 4.1, -2.3), 42],
+    [7.9, V3(6.5, 5.6, 11.5), V3(-3.6, 3.4, -0.8), 46],
+    [10.9, V3(7.0, 5.4, 10.8), V3(-3.0, 3.4, -0.8), 46],
     [11.5, V3(6, 6.0, 12.5), V3(-4.0, 4.2, -2.0), 46],
     [13.4, V3(5.5, 6.0, 12.0), V3(-4.0, 4.2, -2.0), 46],
     [13.9, V3(8, 7.0, 13.5), V3(-2.0, 2.6, 0.5), 44],
     [17.1, V3(7.4, 6.8, 12.8), V3(-2.0, 2.6, 0.5), 44],
-    [17.6, V3(-4.5, 6.0, 8.0), V3(-10.6, 3.0, -2.0), 42],
-    [19.7, V3(-4.8, 5.8, 7.6), V3(-10.6, 3.0, -2.0), 42],
+    [17.6, V3(-9.5, 4.0, 6.8), V3(-11.2, 1.0, -2.3), 42],
+    [19.7, V3(-9.6, 3.9, 6.3), V3(-11.2, 1.0, -2.3), 42],
     [19.9, V3(HX - 1.2, 3.6, 6.8), V3(HX, 2.6, SZ), 42],
     [DUR, V3(HX - 0.8, 3.2, 5.2), V3(HX, 2.6, SZ), 42],
   ];
@@ -420,7 +422,7 @@ function build(stage) {
     const bp = bossPos(t), walking = t >= T.boss0 && t < T.boss1;
     boss.g.position.set(bp.x, walking ? 0.08 * Math.abs(Math.sin(TAU * 2 * t)) : 0, bp.z);
     boss.g.scale.setScalar(t >= T.boss0 ? 1.2 : 0.0001);
-    boss.g.rotation.y = lerp(Math.PI / 2, 2.4, sstep(T.boss1 - 0.2, T.boss1 + 0.3, t));
+    boss.g.rotation.y = lerp(Math.PI / 2, 1.0, sstep(T.boss1 - 0.2, T.boss1 + 0.3, t));
     boss.armR.rotation.x = walking ? 0.5 * Math.sin(TAU * 2 * t) : (t < T.bub1 ? -0.5 : -0.2); boss.armL.rotation.x = walking ? -0.5 * Math.sin(TAU * 2 * t) : -0.1;
     boss.mouth.scale.set(t >= T.bub0 && t < T.bub1 ? 2.2 : 1.4, t >= T.bub0 && t < T.bub1 ? 0.9 : 0.5, 0.4);
     // 最後：光を後ろから当てて、同僚の影を主人公にかける

@@ -304,7 +304,7 @@ function buildSpino(stage) {
   const held = makeFish(); held.position.set(0, -0.05, 0.92); held.rotation.y = Math.PI / 2; held.userData.s = 1.7; D.head.add(held);
   // 水しぶき：白い粒と広がる輪
   const N = 60, r = rng(53), drops = [];
-  const dm = new THREE.InstancedMesh(new THREE.SphereGeometry(0.12, 8, 6), new THREE.MeshStandardMaterial({ color: 0xe8f4f4, roughness: 0.2 }), N * 2); dm.frustumCulled = false; scene.add(dm);
+  const dm = new THREE.InstancedMesh(new THREE.SphereGeometry(0.07, 8, 6), new THREE.MeshStandardMaterial({ color: 0xe8f4f4, roughness: 0.2 }), N * 2); dm.frustumCulled = false; scene.add(dm);
   for (let i = 0; i < N * 2; i++) { const a = r() * TAU; drops.push({ a, v: 0.8 + 1.6 * r(), up: 4 + 5 * r(), s: 0.6 + 0.8 * r() }); }
   const rings = [0, 1].map(() => { const m = new THREE.Mesh(new THREE.RingGeometry(0.9, 1.0, 64), new THREE.MeshBasicMaterial({ color: 0xdff0ee, transparent: true, opacity: 0, side: THREE.DoubleSide })); m.rotation.x = -Math.PI / 2; m.position.y = 0.03; scene.add(m); return m; });
   const P = TL.SPI;

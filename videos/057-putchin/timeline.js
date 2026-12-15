@@ -6,7 +6,7 @@ export const T = {
   walk: 10.6, away: 11.2,
   sneak1: 11.8, sneak1End: 12.4, look1: 12.7, zip1: 12.75, turnAway: 13.4,
   sneak2: 14.0, sneak2End: 14.6, look2: 14.8, zip2: 14.85,
-  ret: 15.5, retEnd: 16.2, lift: 16.5, liftEnd: 17.3, flip: 17.4, flipEnd: 18.0, slip: 17.75, land: 18.6, trombone: 18.9,
+  ret: 15.5, retEnd: 16.2, lift: 16.5, liftEnd: 17.3, flip: 17.4, flipEnd: 18.0, slip: 17.75, land: 18.6, trombone: 18.9, counterOff: 19.4,
 };
 export const TAPS = [4.8, 5.15, 5.5, 5.85];
 export const SHAKES = [6.1, 6.35, 6.6, 6.85, 7.1];
