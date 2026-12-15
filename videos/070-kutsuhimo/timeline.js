@@ -2,7 +2,7 @@
 export const FPS = 30, DUR = 23.2;
 
 // 場面の切り替え
-export const CUT = { close: 1.7, street: 3.6, aerial: 11.9, front: 15.2, eve: 20.4 };
+export const CUT = { close: 1.7, street: 3.6, tail: 10.5, aerial: 11.9, front: 15.2, eve: 20.4 };
 
 export const T = {
   p1: [3.6, 4.2], p2: [4.6, 5.2], p3: [5.5, 6.1],

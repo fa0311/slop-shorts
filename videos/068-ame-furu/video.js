@@ -162,17 +162,18 @@ function buildRain(scene, N, seed, color, len, speed) {
   };
 }
 function buildSnow(scene) {
-  const N = 700, r = rng(70), base = Array.from({ length: N }, () => [r(), r(), r(), 0.7 + 0.6 * r(), r() * TAU]);
-  const m = new THREE.InstancedMesh(new THREE.SphereGeometry(0.075, 8, 6), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.5 }), N);
+  const N = 600, r = rng(70), base = Array.from({ length: N }, () => [r(), r(), r(), 0.7 + 0.6 * r(), r() * TAU]);
+  const m = new THREE.InstancedMesh(new THREE.SphereGeometry(0.065, 8, 6), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.5 }), N);
   m.frustumCulled = false; scene.add(m);
   const mx = new THREE.Matrix4(), Z = new THREE.Matrix4().makeScale(0, 0, 0);
   return tau => {
     base.forEach(([u, v, w, sp, ph], i) => {
       if (tau < 0) { m.setMatrixAt(i, Z); return; }
-      let y = BOX.top + v * BOX.top - 2.2 * sp * tau;
+      let y = 0.3 + v * 9 - 2.6 * sp * tau;
       if (y < 0) y = ((y % BOX.top) + BOX.top) % BOX.top;
-      const x = lerp(BOX.x0, BOX.x1, u) + 0.25 * Math.sin(1.7 * tau + ph), z = lerp(BOX.z0, BOX.z1, w);
-      m.setMatrixAt(i, mx.makeTranslation(x, y, z));
+      const x = lerp(-4.5, 4.5, u) + 0.25 * Math.sin(1.7 * tau + ph), z = lerp(BOX.z0, 3.2, w);
+      const k = clamp(tau / 0.5 - v * 0.6, 0, 1);
+      m.setMatrixAt(i, k > 0.01 ? mx.makeScale(k, k, k).setPosition(x, y, z) : Z);
     });
     m.instanceMatrix.needsUpdate = true;
   };
@@ -207,8 +208,8 @@ function buildMain(stage) {
   const ring = mesh(new THREE.TorusGeometry(0.8, 0.26, 16, 40), M(0xffffff, { map: ringT, roughness: 0.35 })); ring.rotation.x = PI / 2; ring.position.y = 1.4; f.inner.add(ring);
   // 電球
   const bulb = new THREE.Group(); bulb.position.y = 4.35; f.inner.add(bulb);
-  bulb.add(new THREE.Mesh(new THREE.SphereGeometry(0.38, 24, 16), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffe066).multiplyScalar(1.5) })));
-  const bulbBase = mesh(new THREE.CylinderGeometry(0.17, 0.15, 0.3, 16), M(0x9aa0a8, { metalness: 0.6 })); bulbBase.position.y = -0.42; bulb.add(bulbBase);
+  bulb.add(new THREE.Mesh(new THREE.SphereGeometry(0.5, 24, 16), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffd000).multiplyScalar(1.3) })));
+  const bulbBase = mesh(new THREE.CylinderGeometry(0.17, 0.15, 0.3, 16), M(0x9aa0a8, { metalness: 0.6 })); bulbBase.position.y = -0.55; bulb.add(bulbBase);
 
   // 傘：いつもの赤い1本と、6日目の10本
   const umb = makeUmbrella(0xe5484d); scene.add(umb.g);
@@ -232,7 +233,7 @@ function buildMain(stage) {
   // 傘の置き方（体の中の位置と向き）
   const P = {
     stand: { p: [1.65, U_LEN + 0.1, -1.05], r: [PI, 0.4, 0.06], world: true },
-    arm: { p: [-0.62, 1.6, 0.1], dir: [-0.75, -0.4, 0.55] },
+    arm: { p: [-0.55, 1.75, 0.35], dir: [-0.6, -0.55, 0.45], s: 0.75 },
     hand: { p: [0.78, 1.0, 0.2], r: [PI, 0, 0.12] },
     back: { p: [0.15, 0.95, -0.62], r: [0, 0, -0.38] },
     up: { p: [0.6, 1.45, 0.67], r: [0, 0, 0] },
@@ -241,6 +242,7 @@ function buildMain(stage) {
     // a, b の間を k で補う（どちらも体の中の座標。stand だけ世界の座標なので体に直す）
     const A = toLocal(a), B = toLocal(b);
     umb.g.position.set(lerp(A.p.x, B.p.x, k), lerp(A.p.y, B.p.y, k), lerp(A.p.z, B.p.z, k));
+    umb.g.scale.setScalar(lerp(a.s ?? 1, b.s ?? 1, k));
     umb.g.quaternion.copy(A.q).slerp(B.q, k);
   }
   function toLocal(s) {
@@ -269,11 +271,11 @@ function buildMain(stage) {
     sunL.intensity = lerp(1.6, 0.7, Math.max(rk, snowy)) + 0.9 * hot; hemi.intensity = lerp(0.75, 0.6, rk) + 0.25 * hot;
     sunL.color.setHex(hot > 0.5 ? 0xffd9a0 : 0xfff2dd);
     const sunVis = 1 - Math.max(rk, snowy);
-    if (d === 6) { sunBall.position.set(0, 6.6, -9); sunBall.scale.setScalar(lerp(1.2, 2.6, hot) * (1 + 0.04 * Math.sin(t * 6))); }
+    if (d === 6) { sunBall.position.set(0, 7.8, -9); sunBall.scale.setScalar(lerp(1.2, 2.6, hot) * (1 + 0.04 * Math.sin(t * 6))); }
     else { sunBall.position.set(3.6, 7.6, -9); sunBall.scale.setScalar(1.0); }
     sunBall.visible = sunVis > 0.5;
     cloud.g.visible = d !== 6;
-    cloud.mat.color.setHex(0xffffff).lerp(new THREE.Color(0x7f8896), Math.max(rk, snowy * 0.5));
+    cloud.mat.color.setHex(0xe8edf3).lerp(new THREE.Color(0x7f8896), Math.max(rk, snowy * 0.5));
     cloud.mat.emissiveIntensity = 0;
     cloud.g.position.set(0.05 * Math.sin(t * 0.9), 5.6 + 0.08 * Math.sin(t * 1.7), -6);
     cloud.g.rotation.z = 0.03 * Math.sin(t * 1.3);
@@ -327,7 +329,7 @@ function buildMain(stage) {
       u.g.position.set(lerp(0.75, 0.45, ok), lerp(1.95, 2.1, ok), lerp(0.25, 0.4, ok) - 0.02 * i);
       const rz = lerp(lerp(0.45, -1.0, k), lerp(0.85, -0.85, k), ok) - 0.35 * fl + 0.06 * fl * Math.sin(t * 13 + i);
       u.g.rotation.set(lerp(-0.45, -0.15 + 0.12 * Math.sin(i * 2.1), ok), 0.3 * i, rz);
-      canopyScale(0.72 * ok, u.can.scale, fl);
+      canopyScale(0.72 * ok, u.can.scale, fl); if (ok < 0.05) u.can.scale.x = u.can.scale.z = 0.2;
     });
     if (d === 6) f.armR.rotation.set(lerp(-0.5, -2.9, sstep(T.open6, T.open6 + 0.25, t)), 0, 0);
     if (d === 6 && t > T.flip6) f.inner.rotation.z = -0.08 * sstep(T.flip6, T.flip6 + 0.2, t);
@@ -358,7 +360,7 @@ function buildMain(stage) {
     cam.position.set(0, 2.4, 9.4 - 0.5 * push); cam.lookAt(0, 2.5, 1.0);
   }
   const samples = t => (t > T.flip6 - 0.2 && t < T.d7 ? 16 : 8);
-  const bloom = t => (dayAt(t).n === 6 ? 0.45 : t > T.bulb && t < T.walk5 ? 0.35 : 0.12);
+  const bloom = t => (dayAt(t).n === 6 ? 0.28 : t > T.bulb && t < T.walk5 ? 0.35 : 0.12);
   return { scene, cam, update, samples, bloom };
 }
 
