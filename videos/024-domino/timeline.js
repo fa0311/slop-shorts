@@ -17,10 +17,10 @@ export const H = (() => {
 })();
 export const PUSH = 1.6; // ピンセットが押し始める
 export const CUT = { city: 8.2, sky: 12.45, space: 16.0, moon: H[64], end: 21.6 };
-export const NOTE = [19.7, 21.6];
+export const NOTE = [19.8, 21.6];
 export const STAMPS = [[8, 'スマホくらい'], [13, '机の高さ'], [16, '人より大きい'], [21, '5階建てビル'], [29, '東京タワー超え'],
   [37, 'エベレスト超え'], [43, '宇宙に届く'], [63, '月まで届く']];
-export const FALLEN = [H[64] + 0.1, '月、倒れる', 1.4];
+export const FALLEN = [H[64] + 0.1, '月、倒れる', 1.0];
 
 // 時刻 t で当たられた最後の番号
 export function hitAt(t) { let n = 0; for (let i = 1; i <= NMAX; i++) if (t >= H[i]) n = i; return n; }

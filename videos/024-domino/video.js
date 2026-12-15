@@ -304,7 +304,7 @@ function buildSky(stage) {
     g.strokeStyle = '#4a86c8'; g.lineWidth = 4; g.beginPath(); g.moveTo(0, h * 0.3); for (let x = 0; x <= w; x += 32) g.lineTo(x, h * 0.3 + Math.sin(x * 0.03) * 30); g.stroke();
   }, [60, 60]);
   const pg = new THREE.PlaneGeometry(3000, 3000, 240, 240); pg.rotateX(-Math.PI / 2);
-  { const p = pg.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i); p.setY(i, -(x * x + z * z) / (2 * R_E)); } pg.computeVertexNormals(); }
+  { const p = pg.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i) + 300, z = p.getZ(i); p.setY(i, -(x * x + z * z) / (2 * R_E)); } pg.computeVertexNormals(); }
   const land = mesh(pg, M(0xffffff, { map: landT, roughness: 1 }), false); land.position.x = 300; scene.add(land);
   const globe = new THREE.Mesh(new THREE.SphereGeometry(R_E, 256, 128), M(0x3f6fae, { roughness: 0.8 })); globe.position.set(0, -R_E - 2, 0); scene.add(globe);
   // 雪山（エベレストに似せる）とまわりの山
@@ -315,9 +315,9 @@ function buildSky(stage) {
     const s = mesh(new THREE.ConeGeometry(rad * 0.33, ht * 0.33, 7), snow); s.position.y = ht - ht * 0.33 / 2 + 0.02; g.add(s);
     g.rotation.y = mr() * TAU; scene.add(g);
   };
-  const ex = front[37] / 1000 - Th[37] / 1000 - 9, ez = Wd[37] / 2000 + 11;
-  mountain(ex, ez, 8.8, 13);
-  for (let i = 0; i < 14; i++) { const a = mr() * TAU, d = 12 + mr() * 30; mountain(ex + Math.cos(a) * d, ez + Math.abs(Math.sin(a)) * d + 4, 3 + mr() * 4, 7 + mr() * 6); }
+  const ex = front[37] / 1000 + 8, ez = -(Wd[37] / 2000 + 10);
+  mountain(ex, ez, 8.8, 9);
+  for (let i = 0; i < 6; i++) { const a = mr() * TAU, d = 10 + mr() * 16; mountain(ex + Math.cos(a) * d, ez - Math.abs(Math.sin(a)) * d * 0.5 - 3, 3 + mr() * 3.5, 5 + mr() * 3); }
   // 雲（高さ 2〜6km）
   const cr = rng(12), CN = 1400;
   const cm = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 14, 8), M(0xffffff, { roughness: 1, emissive: 0xffffff, emissiveIntensity: 0.15 }), CN);
@@ -403,6 +403,7 @@ export default function ({ ui }) {
       ui.counter(t, { pill: n + '個目', label: '高さ', num: v, unit: u, color: n >= 44 ? '#fff' : n >= 17 ? '#ff5a3c' : '#ffe033', popAt: n > 44 && n < 63 ? -9 : H[n] });
     }
     ui.stamp(t, STAMPS);
+    ui.el.note.style.fontSize = '36px'; ui.el.note.style.webkitTextStroke = '8px #000';
     ui.note(t, '※1983年に物理学者が実際に13個で実験しています', ...TL.NOTE);
     ui.flash(t, CUT.city); ui.flash(t, CUT.sky); ui.flash(t, CUT.space);
     ui.fade(t, TL.DUR, 0.4);

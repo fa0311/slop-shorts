@@ -48,12 +48,10 @@ function makeApple() {
     pts.push(new THREE.Vector2(Math.max(r, 0.001), y));
   }
   const body = mesh(new THREE.LatheGeometry(pts, 64), M(0xc3122b, { roughness: 0.28 })); body.position.y = 0.47; g.add(body);
-  // 上の明るい筋（りんごらしい色むら）
-  const blush = mesh(new THREE.SphereGeometry(R * 0.995, 40, 20, 0.4, 1.3, 0.35, 1.0), M(0xe8503a, { roughness: 0.3, transparent: true, opacity: 0.45 }), false); blush.position.y = 0.47; g.add(blush);
   const stem = mesh(new THREE.CylinderGeometry(0.022, 0.03, 0.26, 8), M(0x5a3a1c, { roughness: 0.8 })); stem.position.set(0.02, 0.86, 0); stem.rotation.z = -0.25; g.add(stem);
   const leafShape = new THREE.Shape(); leafShape.moveTo(0, 0); leafShape.quadraticCurveTo(0.12, 0.1, 0.3, 0); leafShape.quadraticCurveTo(0.12, -0.1, 0, 0);
   const leaf = mesh(new THREE.ShapeGeometry(leafShape), new THREE.MeshStandardMaterial({ color: 0x3f9a2f, roughness: 0.5, side: THREE.DoubleSide }));
-  leaf.position.set(0.06, 0.92, 0); leaf.rotation.set(-0.5, -0.4, 0.35); g.add(leaf);
+  leaf.position.set(0.04, 0.9, 0); leaf.rotation.set(-1.1, 0.5, 0.4); leaf.scale.setScalar(0.7); g.add(leaf);
   return g;
 }
 // へた：濃い緑の円板＋星形の5枚＋短い軸
@@ -87,7 +85,7 @@ function makeHalf() {
   const m = half(1, peel(), 0xffc06a);
   const stem = mesh(new THREE.CylinderGeometry(0.022, 0.03, 0.24, 8), M(0x5a3a1c, { roughness: 0.8 })); stem.position.set(-0.08, R + 0.08, 0); stem.rotation.z = 0.2; a.add(stem);
   const leafShape = new THREE.Shape(); leafShape.moveTo(0, 0); leafShape.quadraticCurveTo(0.12, 0.1, 0.3, 0); leafShape.quadraticCurveTo(0.12, -0.1, 0, 0);
-  const leaf = mesh(new THREE.ShapeGeometry(leafShape), new THREE.MeshStandardMaterial({ color: 0x3f9a2f, roughness: 0.5, side: THREE.DoubleSide })); leaf.position.set(-0.1, R + 0.14, 0); leaf.rotation.set(-0.4, Math.PI, 0.35); a.add(leaf);
+  const leaf = mesh(new THREE.ShapeGeometry(leafShape), new THREE.MeshStandardMaterial({ color: 0x3f9a2f, roughness: 0.5, side: THREE.DoubleSide })); leaf.position.set(-0.1, R + 0.14, 0); leaf.rotation.set(-1.1, Math.PI - 0.3, 0.4); leaf.scale.setScalar(0.7); a.add(leaf);
   const c = makeCalyx(0.9); c.position.set(0.16, R - 0.02, 0); c.rotation.z = -0.3; m.add(c);
   return { g, halves: [a, m] };
 }
@@ -127,7 +125,7 @@ const shakeAmp = t => lerp(0.02, 0.09, sstep(T.shakeUp, T.split - 0.1, t));
 
 function buildRoom(stage) {
   const scene = new THREE.Scene(); scene.background = new THREE.Color(0x26304a);
-  const cam = new THREE.PerspectiveCamera(34, W / H, 0.1, 100);
+  const cam = new THREE.PerspectiveCamera(46, W / H, 0.1, 100);
   lights(scene, stage, { amb: 0.55, sun: 1.5, pos: [3, 9, 7], range: 4 });
   const wall = mesh(new THREE.PlaneGeometry(20, 12), M(0x2f3b5c, { roughness: 0.95 }), false); wall.position.set(0, 4, -4); scene.add(wall);
   const floor = mesh(new THREE.PlaneGeometry(20, 20), M(0x1e2436), false); floor.rotation.x = -Math.PI / 2; scene.add(floor);
@@ -169,7 +167,7 @@ function buildRoom(stage) {
     const p = camPos(t);
     p.x += 0.15 * Math.sin(TAU * 4 * t) * sstep(9.5, 10.2, t) * (1 - sstep(11.0, 11.4, t));
     cam.position.copy(p);
-    cam.lookAt(0, lerp(1.45, 1.3, sstep(T.split, T.split + 0.6, t)), 0);
+    cam.lookAt(0, lerp(1.25, 1.15, sstep(T.split, T.split + 0.6, t)), 0);
   }
   const samples = t => (t >= T.fastFrom && t < T.half + 0.2) ? 24 : (t >= T.half && t < T.split + 1) ? 16 : 8;
   return { scene, cam, update, samples, bloom: () => 0.2, anchors: {} };
@@ -180,10 +178,10 @@ const pick = (list, t) => list.find(x => t >= x[0] && t < x[1]);
 function createText() {
   const root = document.getElementById('ui');
   const mk = css => { const e = document.createElement('div'); e.className = 't'; e.style.cssText = 'opacity:0;will-change:transform;' + css; root.appendChild(e); return e; };
-  const band = mk('left:0;top:1360px;width:1080px;height:240px;background:rgba(0,0,0,0.88);-webkit-text-stroke:0;');
-  const sub = mk('left:540px;top:1560px;font-size:64px;line-height:1.1;-webkit-text-stroke:0;transform-origin:50% 100%;');
+  const band = mk('left:0;top:1400px;width:1080px;height:200px;background:rgba(0,0,0,0.88);-webkit-text-stroke:0;');
+  const sub = mk('left:540px;top:1545px;font-size:64px;line-height:1.1;-webkit-text-stroke:0;transform-origin:50% 100%;');
   // スピーカーの形：箱＋三角＋音の波2本
-  const spk = mk('left:44px;top:1300px;width:120px;height:52px;-webkit-text-stroke:0;');
+  const spk = mk('left:44px;top:1338px;width:120px;height:52px;-webkit-text-stroke:0;');
   spk.innerHTML = '<div style="position:absolute;left:0;top:14px;width:18px;height:24px;background:#fff;border-radius:3px"></div>'
     + '<div style="position:absolute;left:8px;top:2px;border-top:24px solid transparent;border-bottom:24px solid transparent;border-right:30px solid #fff"></div>'
     + '<div class="w1" style="position:absolute;left:30px;top:10px;width:24px;height:32px;border:6px solid #fff;border-left:0;border-top-color:transparent;border-bottom-color:transparent;border-radius:0 50% 50% 0"></div>'
@@ -197,7 +195,7 @@ function createText() {
     if (s) {
       // 8.6〜11.6秒で字が大きく赤くなる。12.0秒から元に戻る
       const g = t < 11.9 ? sstep(T.bigFrom, T.bigTo, t) : 0;
-      const size = lerp(64, 200, g);
+      const size = lerp(64, 190, g);
       const col = new THREE.Color(0xffffff).lerp(new THREE.Color(0xff2a2a), g);
       sub.textContent = s[2];
       sub.style.fontSize = size + 'px';
