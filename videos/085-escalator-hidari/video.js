@@ -200,18 +200,12 @@ function buildEsc(stage) {
   const randoseru = mesh(new RoundedBoxGeometry(0.8, 0.9, 0.45, 4, 0.12), M(0xc0392b, { roughness: 0.5 })); randoseru.position.set(0, 1.65, -0.62); child.inner.add(randoseru);
   // 右の光：スポットライトと光の帯
   const spot = new THREE.SpotLight(0xfff0c0, 0, 0, 0.32, 0.6, 0); spot.position.set(LANE + 3, YT + 14, -H_TOP / 2 + 4); spot.target.position.set(LANE, YT / 2, -H_TOP / 2); scene.add(spot, spot.target);
-  const beamM = new THREE.MeshBasicMaterial({ color: 0xfff0c0, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
-  const beams = [];
-  for (let i = 0; i < 3; i++) {
-    const h0 = 1.5 + i * 3.6, b = new THREE.Mesh(new THREE.BoxGeometry(1.4, 12, 0.6), beamM);
-    b.position.set(LANE + 1.4, TAN * h0 + 6, -h0); b.rotation.z = -0.22; scene.add(b); beams.push(b);
-  }
 
   const childPos = V3(), look = V3(), camP = V3(), tmp = V3(), tmp2 = V3();
   function childState(t) {
     // 走る → ひょいと乗る → 上がる → 降りて貼り紙の前へ
     if (t < T.dash) return { x: 2.1, y: 0, z: 26, run: 0, vis: 0 };
-    if (t < T.hop) { const k = (t - T.dash) / (T.hop - T.dash); return { x: lerp(2.1, LANE, sstep(0.75, 1, k)), y: 0, z: lerp(16, 0.6, k), run: 1, vis: 1 }; }
+    if (t < T.hop) { const k = (t - T.dash) / (T.hop - T.dash); return { x: lerp(2.1, LANE, sstep(0.75, 1, k)), y: 0, z: lerp(13, 0.6, k), run: 1, vis: 1 }; }
     const hopY = 0.5 * bump(t, T.hop + 0.12, 0.12);
     if (t < ARRIVE) { const n = CHILD_N0 + V * (t - T.hop); return { x: LANE, y: TAN * Math.max(0, n) + hopY, z: -(n + P / 2), run: 0, vis: 1 }; }
     const w = sstep(ARRIVE, ARRIVE + 0.9, t);
@@ -223,7 +217,7 @@ function buildEsc(stage) {
     riders.update(t);
     // 右だけ光る
     const glow = isE ? sstep(T.back, T.back + 0.6, t) : 0;
-    esc.topR.emissiveIntensity = 0.55 * glow; spot.intensity = 14 * glow; beamM.opacity = 0.1 * glow;
+    esc.topR.emissiveIntensity = 0.55 * glow; spot.intensity = 2.5 * glow;
     // ホームの列
     queue.forEach((f, j) => {
       const a = isE ? -9 : (j < 5 ? TL.POP_A[j] : 99);
@@ -244,20 +238,20 @@ function buildEsc(stage) {
     // カメラ
     if (!isE) {
       const k = t / T.platform;
-      cam.position.set(3.4 - 0.5 * k, 6.2, 14 - 1.6 * k); cam.lookAt(-0.2, 3.8, -6);
+      cam.position.set(2.9 - 0.3 * k, 4.6, 15.5 - 1.2 * k); cam.lookAt(-0.3, 4.9, -5);
     } else {
       // E1：下の右から坂を見上げる
       const k1 = sstep(T.back, T.hop, t);
-      camP.set(4.6 - 0.6 * k1, 4.0, 13 - 2.0 * k1); look.set(0.6, 4.2, -6);
+      camP.set(4.4 - 0.6 * k1, 6.4, 19 - 2.0 * k1); look.set(0.6, 3.4, -4);
       // E2：子どもの右後ろについて上がる
       if (t > T.hop - 0.2) {
-        tmp.set(c.x + 3.0, c.y + 3.6, c.z + 6.5); tmp2.set(c.x - 0.9, c.y + 2.4, c.z - 5);
+        tmp.set(c.x + 2.0, c.y + 3.8, c.z + 6.5); tmp2.set(c.x - 1.0, c.y + 1.4, c.z - 3.5);
         const k2 = sstep(T.hop - 0.2, T.hop + 0.7, t); camP.lerp(tmp, k2); look.lerp(tmp2, k2);
       }
       // E3：貼り紙の正面へ
       if (t > ARRIVE - 0.3) {
         const k3 = sstep(ARRIVE - 0.3, T.poster + 0.2, t), push = sstep(T.poster, TL.DUR, t);
-        tmp.set(0.5, YT + 2.9, -H_TOP + 3.2 - 1.2 * push); tmp2.set(0, YT + 3.0, -H_TOP - 6.3);
+        tmp.set(0.1, YT + 4.6, -H_TOP + 6.4 - 1.0 * push); tmp2.set(0, YT + 2.7, -H_TOP - 6.3);
         camP.lerp(tmp, k3); look.lerp(tmp2, k3);
       }
       cam.position.copy(camP); cam.lookAt(look);
@@ -326,12 +320,9 @@ function buildStairs(stage) {
   const floorM = M(0xb9b4aa, { roughness: 0.8 }), wallM = M(0xe9e1cf, { roughness: 0.8 });
   const up = mesh(new THREE.BoxGeometry(30, 0.6, 30), floorM); up.position.set(0, YC - 0.3, -15); scene.add(up);
   const low = mesh(new THREE.BoxGeometry(30, 0.6, 80), floorM); low.position.set(0, -0.3, 54); scene.add(low);
-  const front = mesh(new THREE.BoxGeometry(30, YC, 0.4), wallM, false); front.position.set(0, YC / 2, 0.0); scene.add(front);
-  front.scale.x = 1; // 上の階の縁の壁（階段とエスカレーターの所は穴）
   for (const [x, w] of [[-10.25, 9.5], [10.25, 9.5]]) { const sw = mesh(new THREE.BoxGeometry(w, YC, 14.4), wallM); sw.position.set(x, YC / 2, 7.2); scene.add(sw); }
-  scene.remove(front);
   // 階段 20段
-  const stepM = M(0xc9c3b6, { roughness: 0.8 }), noseM = M(0xffd400, { roughness: 0.6 });
+  const stepM = M(0x8f8a80, { roughness: 0.8 }), noseM = M(0xffd400, { roughness: 0.6 });
   for (let k = 0; k < 20; k++) {
     const top = YC * (1 - (k + 1) / 20), b = mesh(new THREE.BoxGeometry(4.5, Math.max(0.05, top), 0.7), stepM); b.position.set(-2.75, top / 2, k * 0.7 + 0.35); scene.add(b);
     const n = mesh(new THREE.BoxGeometry(4.5, 0.03, 0.08), noseM, false); n.position.set(-2.75, top + 0.01, k * 0.7 + 0.04); scene.add(n);
@@ -350,7 +341,7 @@ function buildStairs(stage) {
     const tp = mesh(new THREE.BoxGeometry(0.74, 0.06, 3.24), M(0x2b2f36), false); tp.position.y = 1.9; g.add(tp);
     const rd = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.06, 0.6), glowM(0x46a8ff, 1.3)); rd.position.set(0, 1.95, 1.1); g.add(rd);
   }
-  const sign = new THREE.Mesh(new THREE.PlaneGeometry(10, 1.4), new THREE.MeshBasicMaterial({ map: textTex(1000, 140, [['改札', 100, 75]], '#1d5fbf', '#fff') })); sign.position.set(-2, 5.2, 20); scene.add(sign);
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(6, 1.4), new THREE.MeshBasicMaterial({ map: textTex(600, 140, [['改札', 100, 75]], '#1d5fbf', '#fff') })); sign.position.set(4, 4.6, 26); scene.add(sign);
   // 列の道のり：上の階 → 階段 → 改札 → 外
   const pts = [[-2.75, YC, -24], [-2.75, YC, 0]];
   for (let k = 0; k < 20; k++) pts.push([-2.75, YC * (1 - (k + 1) / 20), k * 0.7 + 0.35]);
@@ -368,7 +359,7 @@ function buildStairs(stage) {
     }
     crowd.flush();
     const k = sstep(T.stairs, T.town, t);
-    cam.position.set(14, lerp(17, 21, k), lerp(46, 58, k)); cam.lookAt(-2.5, 2.5, lerp(10, 16, k));
+    cam.position.set(-13, lerp(17, 21, k), lerp(44, 56, k)); cam.lookAt(-1.0, 2.5, lerp(10, 16, k));
   }
   return { scene, cam, update, samples: () => 6, bloom: () => 0.25 };
 }
@@ -421,16 +412,16 @@ function buildTown(stage) {
   const p1 = []; for (let z = -54; z <= 81; z += 1) { const k = (z + 54) / 135; p1.push([3.6 * Math.sin((z + 54) * 0.09) * Math.sin(Math.PI * k), 0, z]); }
   const p2 = []; for (let z = 238; z >= 81; z -= 1) { const k = (238 - z) / 157; p2.push([70 + 3.6 * Math.sin((238 - z) * 0.085) * Math.sin(Math.PI * k), 0, z]); }
   for (let x = 69; x >= 2; x -= 1) p2.push([x, 0, 81 + 3.2 * Math.sin((70 - x) * 0.09) * Math.sin(Math.PI * (70 - x) / 68)]);
-  const path1 = makePath(p1), path2 = makePath(p2), sc = 2.6, gap = 2.0;
+  const path1 = makePath(p1), path2 = makePath(p2), sc = 3.6, gap = 2.6;
   const n1 = Math.ceil(path1.L / gap), n2 = Math.ceil(path2.L / gap), crowd = makeCrowd(n1 + n2, 55); scene.add(crowd.g);
   const keys = [
-    [T.town, V3(18, 34, -14), V3(0, 0, -44)],
-    [12.3, V3(60, 120, 70), V3(8, 0, 10)],
-    [T.merge, V3(150, 300, 250), V3(40, 0, 80)],
-    [T.back, V3(160, 320, 270), V3(40, 0, 82)],
+    [T.town, V3(6, 52, 24), V3(0, 0, -36)],
+    [12.3, V3(35, 140, 120), V3(10, 0, 22)],
+    [T.merge, V3(75, 280, 290), V3(35, 0, 95)],
+    [T.back, V3(77, 292, 302), V3(35, 0, 95)],
   ];
   function update(t) {
-    const tail1 = path1.L * sstep(T.town + 0.1, T.merge, t), tail2 = path2.L * clamp((t - T.other) / (T.merge - T.other), 0, 1);
+    const tail1 = path1.L * (0.1 + 0.9 * clamp((t - T.town) / (T.merge - T.town), 0, 1)), tail2 = path2.L * clamp((t - T.other) / (T.merge - T.other), 0, 1);
     const jolt = bump(t, T.merge + 0.15, 0.2);
     const put = (path, n, off, tail) => {
       for (let i = 0; i < n; i++) {
@@ -451,6 +442,9 @@ function buildTown(stage) {
 
 export default function ({ ui }) {
   const stage = createStage();
+  // 題名の2行目（14文字）が収まるよう小さくする
+  ui.el.title.style.fontSize = '66px';
+  const tb = document.createElement('style'); tb.textContent = '.title b{font-size:78px}'; document.head.appendChild(tb);
   const esc = buildEsc(stage), plat = buildPlatform(stage), stairs = buildStairs(stage), town = buildTown(stage);
   const pick = t => (t < T.platform || t >= T.back ? esc : t < T.stairs ? plat : t < T.town ? stairs : town);
   function frame(t) {

@@ -27,7 +27,9 @@ export const winsAt = t => WIN.filter(w => t >= w).length;
 // 4けたの止まる時刻（最後のけたは e）
 export const reelStop = (sp, d) => (d === 3 ? sp.e : sp.s + (sp.e - sp.s) * (0.42 + 0.17 * d));
 // 戻った場面の回転：7・7・7 と止まり、最後のけたはゆっくり 6 で止まる
-export const SLOW = { s: T.back + 0.15, stops: [16.75, 17.25, 17.75, T.lose] };
+export const SLOW = { s: T.back + 0.15, stops: [16.75, 17.25, 17.75, T.lose], dist: [20, 20, 20, 39], pow: [3, 3, 3, 2.6] };
+// 戻った場面の d けた目の進み（7 から何けた進んだか）。x は 0〜1
+export const slowAdv = (d, x) => SLOW.dist[d] * (1 - (1 - x) ** SLOW.pow[d]);
 
 // 当たり k 回目に出る本数（画面に描く本数）。本当の本数は 2^(k-1)。
 // 1〜6回目は本当の本数、7回目から倍々で増やし 400本で頭打ち、20回目は上空の場面まで出続ける

@@ -9,5 +9,5 @@ export const LIGHT_GO = ITEM_T[11] + READY;   // 光が走る（1コマ白く光
 export const DUR = +(LIGHT_GO + 1.5).toFixed(2);
 export const TITLE = { from: 0, to: 1.7 };
 export const HEADER = { from: 1.45, to: DUR };
-export const TRAIL_FADE = 0.9;        // 残像の線が消えるまで
-export const LIGHT_FADE = 1.2;
+export const TRAIL_FADE = 0.25;       // 残像の線が番の終わりに消える秒数
+export const LIGHT_FADE = 1.2;        // 光の線が 4割の明るさまで落ちる秒数

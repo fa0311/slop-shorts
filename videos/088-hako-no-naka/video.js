@@ -9,7 +9,7 @@ import { DUR, FPS, T, BOX, R, N_BOX, STEP } from './timeline.js';
 export const meta = { title: '開けても開けても箱', duration: DUR, fps: FPS };
 
 const BW = 1, BH = 0.7, TH = 0.045;             // 箱の幅・高さ・板の厚さ（大きさ 1 のとき）
-const RAINBOW = [0xff2238, 0xff8a12, 0xffd515, 0x22d34a, 0x1f8bff, 0x4a3cff, 0xb03cff];
+const RAINBOW = [0xe8102a, 0xff7a0a, 0xffd515, 0x22d34a, 0x1f8bff, 0x4a3cff, 0xb03cff];
 const KRAFT = 0xc08a50;
 const colorOf = k => (k === 0 ? KRAFT : RAINBOW[(k - 1) % 7]);
 const easeOut = x => 1 - (1 - clamp(x)) ** 3;
@@ -72,10 +72,10 @@ function makeBox(k, opt = {}) {
     for (const sx of [1, -1]) { const s = mesh(new THREE.BoxGeometry(0.015, 0.15, 0.15), rm); s.position.set(sx * 0.55, -0.02, 0); rx.add(s); }
     const b = mesh(new THREE.BoxGeometry(0.15, 0.016, BW + 0.1), rm); b.position.y = 0.056; rz.add(b);
     for (const sz of [1, -1]) { const s = mesh(new THREE.BoxGeometry(0.15, 0.15, 0.015), rm); s.position.set(0, -0.02, sz * 0.55); rz.add(s); }
-    const bow = new THREE.Group(); bow.position.y = 0.08; lid.add(bow);
-    for (const sx of [1, -1]) { const l = mesh(new THREE.TorusGeometry(0.12, 0.035, 10, 24), rm); l.scale.set(1.2, 0.8, 1); l.position.set(sx * 0.13, 0.06, 0); l.rotation.set(0, 0, sx * 0.4); bow.add(l); }
-    for (const sx of [1, -1]) { const tail = mesh(new THREE.BoxGeometry(0.07, 0.012, 0.28), rm); tail.position.set(sx * 0.07, 0, 0.14); tail.rotation.y = sx * 0.5; bow.add(tail); }
-    const knot = mesh(new THREE.SphereGeometry(0.06, 16, 10), rm); knot.position.y = 0.05; bow.add(knot);
+    const bow = new THREE.Group(); bow.position.y = 0.05; lid.add(bow); const bowIn = new THREE.Group(); bowIn.scale.y = 0.35; bow.add(bowIn);
+    for (const sx of [1, -1]) { const l = mesh(new THREE.TorusGeometry(0.12, 0.035, 10, 24), rm); l.scale.set(1.2, 0.8, 1); l.position.set(sx * 0.13, 0.06, 0); l.rotation.set(0, 0, sx * 0.4); bowIn.add(l); }
+    for (const sx of [1, -1]) { const tail = mesh(new THREE.BoxGeometry(0.07, 0.012, 0.28), rm); tail.position.set(sx * 0.07, 0, 0.14); tail.rotation.y = sx * 0.5; bowIn.add(tail); }
+    const knot = mesh(new THREE.SphereGeometry(0.06, 16, 10), rm); knot.position.y = 0.05; bowIn.add(knot);
     Object.assign(extra, { rx, rz, bow });
   }
   if (kind === 'twist') {
@@ -233,7 +233,7 @@ function buildMain(stage) {
 
     // カメラ：真上よりやや斜め。ゆっくり回り続け、最後は金の箱へ寄る
     const push = sstep(T.goldOpen, T.pop, t), tz = Math.min(t, T.still);
-    const dist = lerp(3.55, 0.55, push) + (t > T.pop ? lerp(0.55, 2.35, easeOut((t - T.pop) / 0.35)) - 0.55 + 0.15 * sstep(T.pop + 0.35, DUR, t) : 0);
+    const dist = lerp(3.25, 0.55, push) + (t > T.pop ? lerp(0.55, 2.35, easeOut((t - T.pop) / 0.35)) - 0.55 + 0.15 * sstep(T.pop + 0.35, DUR, t) : 0);
     const elev = lerp(1.06, 1.1, push), az = 0.18 * Math.sin(tz * 0.55) + 0.12;
     const ty = lerp(0.28, 0.04, push) + (t > T.pop ? 0.3 * easeOut((t - T.pop) / 0.35) : 0);
     // 開くたびに小さく揺れる

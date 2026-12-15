@@ -10,11 +10,11 @@ export const MIN = 60, HOUR = 3600, DAY = 86400, MONTH = 30 * DAY, YEAR = 365 * 
 // fill＝カラオケ。[開始, 終了, 何文字目から, 何文字目まで]（行をまたいで通しで数える）
 // clock＝[言い始め（時計が動き出す）, 時計が止まる時刻（null は止まらない）]
 export const RANKS = [
-  { n: 5, S: 2.1, end: 4.95, lines: ['じゅげむ じゅげむ', 'ごこうのすりきれ'], size: 116, y: 690,
+  { n: 5, S: 2.1, end: 4.95, lines: ['じゅげむ じゅげむ', 'ごこうのすりきれ'], size: 120, y: 800,
     fill: [[2.4, 4.48, 0, 17]], clock: [2.4, 4.5] },
-  { n: 4, S: 4.95, end: 9.7, lines: ['ごめん'], size: 250, y: 700,
+  { n: 4, S: 4.95, end: 9.7, lines: ['ごめん'], size: 270, y: 800,
     fill: [[5.25, 5.42, 0, 1], [9.0, 9.25, 1, 3]], clock: [5.25, 9.25], swim: [5.5, 8.95] },
-  { n: 3, S: 9.7, end: 16.0, lines: ['実は、言って', 'なかったんだけど'], size: 122, y: 690,
+  { n: 3, S: 9.7, end: 16.0, lines: ['実は、言って', 'なかったんだけど'], size: 124, y: 800,
     fill: [[10.0, 11.85, 0, 14]], clock: [10.0, null], sweat: [12.2, 16.0] },
   { n: 2, S: 16.0, end: 21.0, lines: ['好きです'], size: 230, y: 620,
     fill: [[16.3, 16.45, 0, 0.5], [17.85, 18.0, 0.5, 2]], clock: [16.3, 20.15], shakes: [16.3, 16.75, 17.25], dq: 20.25 },
@@ -55,7 +55,7 @@ export function clockAt(t) {
   if (r.n === 1) {
     if (t < a) return { v: 0, run: false, stopped: false };
     let i = 0; while (i < WARP.length - 2 && t >= WARP[i + 1][0]) i++;
-    const [t0, v0] = WARP[i], [t1, v1] = WARP[i + 1], k = Math.min(1, (t - t0) / (t1 - t0));
+    const [t0, v0] = WARP[i], [t1, v1] = WARP[i + 1], k0 = Math.min(1, (t - t0) / (t1 - t0)), k = i === 0 ? k0 : k0 * k0 * (3 - 2 * k0); // 札の時刻の前後で少しゆっくりにする
     const v = v0 <= 0 || i === 0 ? v0 + (v1 - v0) * k : Math.exp(Math.log(v0) + (Math.log(v1) - Math.log(v0)) * k);
     return { v, run: true, stopped: false };
   }

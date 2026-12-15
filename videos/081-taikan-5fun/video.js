@@ -8,7 +8,7 @@ import { TAU, rng, sstep, lerp, clamp } from '../../lib/util.js';
 import { pop } from '../../lib/ui.js';
 import * as TL from './timeline.js';
 
-const { FPS, DUR, ROWS, rowY, RET, SHIFT, FLASH1, FLASH2, ARRIVE, LAP2, ROOM_TIP, LAP2_END, OCEAN_X } = TL;
+const { FPS, DUR, ROWS, rowY, RET, SHIFT, FLASH1, FLASH2, ARRIVE, LAP2, ROOM_TIP, LAP2_END, OCEAN_X, tipAt, crossTime, SC, BAR, SCHOOL } = TL;
 export const meta = { title: '体感時間くらべ', duration: DUR, fps: FPS };
 
 const ORANGE = 0xff8a1f, BG = 0x1b2238;
@@ -18,44 +18,27 @@ const NAMES = ['朝の「あと5分」', '推しの配信の最後の5分', '昼
 const NUMS = ['0.5秒', '3秒', '10秒', '40秒', '5分', '20分', '2時間', '3日', '2週間', 'まだ終わっていない'];
 const LEN = ROWS.map(r => r.plan[r.plan.length - 1][0]);
 
-// ---------- 棒の先の位置（時刻だけから決まる） ----------
-function tipAt(k, t) {
-  const r = ROWS[k]; let tau = t - r.s; if (tau < 0) return -1;
-  if (k === 9 && t >= FLASH1) return 1e6;
-  let x0 = 0;
-  for (const [x1, d, m] of r.plan) {
-    if (tau < d) {
-      const u = tau / d;
-      if (m === 'a') return x0 + (x1 - x0) * u * u;
-      if (m === 'g') return x0 * (x1 / x0) ** u;
-      if (m === 'l') return x0 + (x1 - x0) * u;
-      return x0 + (x1 - x0) * (1 - (1 - u) ** 3);
-    }
-    tau -= d; x0 = x1;
-  }
-  return x0;
-}
 // 2周目の棒（会議室の場面）の先
 function lapTip(t) {
   if (t < ARRIVE) { const u = clamp((t - FLASH2) / (ARRIVE - FLASH2)); return lerp(-40, ROOM_TIP, 1 - (1 - u) ** 3); }
   return lerp(ROOM_TIP, LAP2_END, sstep(LAP2.from, LAP2.to, t));
 }
-// 棒の先が x を越える時刻（破片を飛ばす時刻）
-function crossTime(k, x) { let a = ROWS[k].s, b = ROWS[k].done; for (let i = 0; i < 60; i++) { const m = (a + b) / 2; if (tipAt(k, m) < x) a = m; else b = m; } return b; }
 
 // ---------- カメラ ----------
-const CW = 24.5;
+// グラフの場面：棒・絵・文字を大きく（c=1）。棒を追う場面は c=0
+const CW = 29, CHART_BAR = 3.3, ICON = [2.2, 6.0], ICON_X = [-2.1, -3.6], NAME_X = -6.6;
+const thick = c => BAR * lerp(1, CHART_BAR, c);
 function chart(k) {
   const lo = Math.max(0, k - 4), yc = (rowY(lo) + rowY(lo + 4)) / 2;
-  return { cx: -3.5 + CW / 2, cy: yc - 100 / (W / CW), w: CW };
+  return { cx: -7.0 + CW / 2, cy: yc + 28 / (W / CW), w: CW, c: 1 };
 }
 // 6行目から先の、棒の先を追う構図。B=対数で飛ぶ間、C=物の所に着く間
 const FOL = {
-  5: { C: [9, 9, 2.6, 2.6] },
-  6: { B: [14, 1.5], C: [10, 9, 2.6, 2.6] },
-  7: { B: [14, 1.5], C: [18, 13, 3.2, 2.6] },
-  8: { B: [14, 1.5], C: [26, 11, 7, 2.8] },
-  9: { B: [14, 1.5], C: [16, 16, 2.2, 2.2] },
+  5: { C: [7.5, 7.5, 3.3, 3.3] },
+  6: { B: [14, 2], C: [12, 11, 3.3, 3.3] },
+  7: { B: [14, 2], C: [22, 17, 3.4, 3.2] },
+  8: { B: [14, 2], C: [30, 13, 9, 4.2] },
+  9: { B: [14, 2], C: [18, 18, 3, 3] },
 };
 function follow(k, t) {
   const r = ROWS[k], f = FOL[k], aEnd = r.s + r.plan[0][1];
@@ -67,22 +50,22 @@ function follow(k, t) {
   const ch = chart(k), b = sstep(r.s + 0.2, aEnd + 0.1, t);
   w = lerp(ch.w, w, b);
   const cy = lerp(ch.cy, rowY(k) - off, b), tip = tipAt(k, Math.min(t, r.hold ?? t));
-  return { cx: Math.max(ch.cx, tip - 0.15 * w), cy, w };
+  return { cx: Math.max(ch.cx, tip - 0.22 * w), cy, w, c: 1 - b };
 }
 function camAt(t) {
   if (t >= FLASH2) {
-    const w = 14 * (1 - 0.04 * sstep(ARRIVE, LAP2.from, t));
-    return { cx: Math.max(-8, lapTip(t) - 2.4), cy: rowY(9) - 2.3, w };
+    const w = 11 * (1 - 0.04 * sstep(ARRIVE, LAP2.from, t));
+    return { cx: Math.max(-11, lapTip(t) - 0.22 * w), cy: rowY(9) - 3.7, w, c: 0 };
   }
   if (t < ROWS[5].s) {
     const a = chart(4), b = chart(5), e = sstep(SHIFT.from, SHIFT.to, t);
-    return { cx: a.cx, cy: lerp(a.cy, b.cy, e), w: a.w * (1 - 0.03 * sstep(0, SHIFT.from, t)) };
+    return { cx: a.cx, cy: lerp(a.cy, b.cy, e), w: a.w * (1 - 0.03 * sstep(0, SHIFT.from, t)), c: 1 };
   }
   let k = 5; while (k < 9 && t >= ROWS[k + 1].s) k++;
   const r = ROWS[k];
   if (!r.hold || t < r.hold) return follow(k, t);
   const a = follow(k, r.hold), b = chart(k + 1), e = sstep(r.hold, r.hold + RET, t);
-  return { cx: Math.exp(lerp(Math.log(a.cx), Math.log(b.cx), e)), cy: lerp(a.cy, b.cy, e), w: lerp(a.w, b.w, e) };
+  return { cx: Math.exp(lerp(Math.log(a.cx), Math.log(b.cx), e)), cy: lerp(a.cy, b.cy, e), w: lerp(a.w, b.w, e), c: e };
 }
 // 今どの行の場面を見せているか
 function curRow(t) { let k = -1; for (let i = 0; i < 10; i++) if (t >= ROWS[i].s) k = i; return k; }
@@ -179,21 +162,20 @@ function buildDentist(X, y) {
   const base = mesh(new THREE.CylinderGeometry(0.35, 0.6, 0.9, 20), M(0xeeeeee)); base.position.set(X - 2.4, F + 0.45, 0); g.add(base);
   box(3.0, 0.35, 1.3, teal, X - 1.9, F + 1.05, 0, g);
   const back = box(0.4, 2.4, 1.3, teal, X - 3.75, F + 1.85, 0, g); back.rotation.z = 1.05;
-  const pt = figure({ shirt: 0xf08a5d }, X - 3.0, F + 0.32, 0, Math.PI / 2 - 0.35, g);
-  pt.stool.visible = false; pt.inner.rotation.x = -1.0;
+  const pt = figure({ shirt: 0xf08a5d }, X - 2.4, F + 0.32, 0.1, Math.PI / 2 - 0.3, g);
+  pt.stool.visible = false; pt.inner.rotation.x = -1.15;
   pt.mouth.scale.set(1.6, 2.8, 0.6);
   for (const dz of [-0.22, 0.22]) { const l = mesh(new THREE.CapsuleGeometry(0.17, 1.6, 6, 12), M(0x2b3140)); l.rotation.z = Math.PI / 2 - 0.12; l.position.set(X - 1.4, F + 1.45, dz); g.add(l); }
   // ライト
   box(0.15, 4.0, 0.15, M(0xcccccc, { metalness: 0.5 }), X + 0.6, F + 2.0, -1.0, g);
-  const arm = box(3.4, 0.12, 0.12, M(0xcccccc, { metalness: 0.5 }), X - 1.1, F + 3.9, -0.5, g); arm.rotation.y = 0.3;
-  box(1.1, 0.35, 0.7, M(0xf0f0f0), X - 2.8, F + 3.7, 0.1, g);
-  const lamp = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.5), basic(0xfff6d8, 1.8)); lamp.rotation.x = Math.PI / 2; lamp.position.set(X - 2.8, F + 3.51, 0.1); g.add(lamp);
+  const arm = box(5.0, 0.12, 0.12, M(0xcccccc, { metalness: 0.5 }), X - 1.9, F + 3.9, -0.5, g); arm.rotation.y = 0.3;
+  box(1.1, 0.35, 0.7, M(0xf0f0f0), X - 4.4, F + 3.7, 0.1, g);
+  const lamp = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.5), basic(0xfff6d8, 1.8)); lamp.rotation.x = Math.PI / 2; lamp.position.set(X - 4.4, F + 3.51, 0.1); g.add(lamp);
   // 歯科医
-  const dr = figure({ shirt: 0xffffff, cap: 0x7fd0c8, standing: true }, X - 4.9, F, -0.9, 0.9, g);
+  const dr = figure({ shirt: 0xffffff, cap: 0x7fd0c8, standing: true }, X - 6.4, F, -0.9, 1.2, g);
   const mask = mesh(new THREE.SphereGeometry(0.34, 16, 10, 0, TAU, Math.PI / 2, Math.PI / 2), M(0x9fdde0)); mask.rotation.x = Math.PI / 2; mask.position.set(0, -0.15, 0.32); mask.scale.set(1, 0.5, 0.8); dr.head.add(mask);
   const mirror = mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.9, 8), M(0xbbbbbb, { metalness: 0.8 })); mirror.position.y = -1.2; dr.armR.add(mirror);
   // 道具の台
-  box(1.2, 0.08, 0.8, M(0xcccccc, { metalness: 0.5 }), X - 6.6, F + 2.2, 0.3, g); box(0.1, 2.2, 0.1, M(0x999999), X - 6.6, F + 1.1, 0.3, g);
   return { g, update(t) { dr.armR.rotation.x = -1.3 + 0.18 * Math.sin(t * 6); pt.eyes.forEach(e => e.scale.setScalar(1.5 + 0.2 * Math.sin(t * 4))); pt.inner.rotation.z = 0.03 * Math.sin(t * 13); } };
 }
 
@@ -220,7 +202,7 @@ function buildSchool(X, y, k) {
   // 突き抜けた穴（前面）
   const holeTex = canvasTex(128, 128, c => { c.fillStyle = '#3a3026'; c.beginPath(); for (let i = 0; i < 14; i++) { const a = i / 14 * TAU, r = i % 2 ? 40 : 60; c.lineTo(64 + r * Math.cos(a), 64 + r * Math.sin(a)); } c.fill(); });
   const holes = [X - 19, X - 11].map(hx => { const h = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.9), new THREE.MeshBasicMaterial({ map: holeTex, transparent: true })); h.position.set(hx + (hx < X - 15 ? 0.6 : -0.6), y, 1.21); g.add(h); return h; });
-  const tIn = crossTime(k, X - 19), tOut = crossTime(k, X - 11);
+  const tIn = crossTime(k, SCHOOL.inX), tOut = crossTime(k, SCHOOL.outX);
   const dr = rng(5), chunks = Array.from({ length: 14 }, () => {
     const m = box(0.35 + dr() * 0.3, 0.3 + dr() * 0.2, 0.3, cream, 0, 0, 0, g);
     return { m, vx: 3 + dr() * 7, vy: dr() * 6 - 1, vz: dr() * 4 - 1, spin: dr() * 10 };
@@ -260,7 +242,7 @@ function buildMountain(X, y) {
   sky(g, X - 20, ay, '#4f9de8', '#cfe9ff');
   box(160, 6, 40, M(0x7f9a6a, { roughness: 0.95 }), X - 40, base - 3, -8, g);
   const mt = mesh(new THREE.ConeGeometry(R0, H0, 9, 1), M(0x6f7f5e, { flatShading: true, roughness: 0.9 })); mt.position.set(ax, base + H0 / 2, -2); g.add(mt);
-  const hs = 4.3, snow = mesh(new THREE.ConeGeometry(R0 * hs / H0 + 0.05, hs, 9, 1), M(0xffffff, { flatShading: true })); snow.position.set(ax, ay - hs / 2 + 0.02, -2); g.add(snow);
+  const hs = 1.6, snow = mesh(new THREE.ConeGeometry(R0 * hs / H0 + 0.05, hs, 9, 1), M(0xdfe4ea, { flatShading: true })); snow.position.set(ax, ay - hs / 2 + 0.02, -2); g.add(snow);
   // 遠くの山
   for (const [dx, s] of [[-18, 0.8], [12, 0.9]]) { const m2 = mesh(new THREE.ConeGeometry(R0 * s, H0 * s, 8, 1), M(0x8597a8, { flatShading: true })); m2.position.set(ax + dx, base + H0 * s / 2, -18); g.add(m2); }
   // 街
@@ -311,9 +293,6 @@ function buildRoom(y) {
   const sub = figure({ shirt: 0x7cc4ec }, -7.9, F, 0.2, -1.05, g);
   sub.eyes.forEach(e => e.scale.set(1, 0.3, 1)); sub.inner.rotation.x = 0.18;
   const sweat = mesh(new THREE.SphereGeometry(0.12, 12, 10), M(0x9fdcff, { roughness: 0.1 })); sweat.scale.y = 1.5; sweat.position.set(0.45, 0.25, 0.3); sub.head.add(sweat);
-  // 鉢植え
-  const pot = mesh(new THREE.CylinderGeometry(0.4, 0.3, 0.8, 16), M(0xb5653a)); pot.position.set(-2.9, F + 0.4, 0.3); g.add(pot);
-  const leaf = mesh(new THREE.SphereGeometry(0.75, 12, 10), M(0x3f8a43)); leaf.position.set(-2.9, F + 1.5, 0.3); g.add(leaf);
   return {
     g, update(t) {
       boss.mouth.scale.set(1, 0.5 + 1.5 * Math.abs(Math.sin(t * 7)), 0.4);
@@ -332,31 +311,33 @@ function buildMain(stage) {
   // 方眼（カメラに付いて、目の位置でそろえて動く）
   const CELL = 1.95, NC = 72;
   const grid = new THREE.Mesh(new THREE.PlaneGeometry(CELL * NC, CELL * NC), new THREE.MeshBasicMaterial({ map: canvasTex(128, 128, c => { c.fillStyle = '#1b2238'; c.fillRect(0, 0, 128, 128); c.fillStyle = '#2b3658'; c.fillRect(0, 0, 128, 4); c.fillRect(0, 0, 4, 128); }, [NC, NC]) }));
-  grid.position.z = -1.5; scene.add(grid);
+  grid.position.z = -3; scene.add(grid);
   // 縦軸（棒の始まり）
   const axis = box(0.12, 60, 0.12, basic(0x8a96b8), -0.12, -18, 0, scene);
 
   const barGeo = new THREE.BoxGeometry(1, 1, 0.6); barGeo.translate(0.5, 0, 0);
-  const barM = M(ORANGE, { emissive: ORANGE, emissiveIntensity: 0.35, roughness: 0.45 }), whiteM = M(0xffffff, { emissive: 0xffffff, emissiveIntensity: 0.25, roughness: 0.45 });
+  const barM = new THREE.MeshBasicMaterial({ color: ORANGE }), whiteM = M(0xf2f2f2, { emissive: 0xffffff, emissiveIntensity: 0.05, roughness: 0.5 });
   const bars = ROWS.map((r, k) => { const b = mesh(barGeo, k === 4 ? whiteM : barM); b.position.set(0, rowY(k), 0); scene.add(b); return b; });
-  const dot = mesh(new THREE.SphereGeometry(0.16, 20, 14), barM); dot.position.set(0.16, rowY(0), 0); scene.add(dot);
-  const icons = ICONS.map((fn, k) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.7), new THREE.MeshBasicMaterial({ map: canvasTex(256, 256, c => fn(c)), transparent: true })); p.position.set(-2.0, rowY(k), 0.05); scene.add(p); return p; });
+  const dot = mesh(new THREE.SphereGeometry(0.2, 20, 14), barM); dot.position.set(0.2, rowY(0), 0); scene.add(dot);
+  const icons = ICONS.map((fn, k) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: canvasTex(256, 256, c => fn(c)), transparent: true })); p.position.set(ICON_X[0], rowY(k), 0.05); scene.add(p); return p; });
   // 2周目の棒（会議室の場面だけ）
-  const lap = mesh(barGeo, barM), lapEdge = mesh(barGeo, M(0x7a3300)); lap.position.set(-300, rowY(9), 0.25); lapEdge.position.set(-300, rowY(9), 0.15); lapEdge.scale.y = 1.16; scene.add(lap, lapEdge);
+  const lap = mesh(barGeo, barM), lapEdge = mesh(barGeo, M(0x7a3300)); lap.position.set(-300, rowY(9), 0.25); lapEdge.position.set(-300, rowY(9), 0.15); lapEdge.scale.y = BAR * 1.16; lap.scale.y = BAR; scene.add(lap, lapEdge);
 
-  const scenes = { 5: buildKitchen(LEN[5], rowY(5)), 6: buildDentist(LEN[6], rowY(6)), 7: buildSchool(LEN[7], rowY(7), 7), 8: buildMountain(LEN[8], rowY(8)), 9: buildOcean(OCEAN_X, rowY(9)) };
-  Object.values(scenes).forEach(s => scene.add(s.g));
-  const room = buildRoom(rowY(9)); scene.add(room.g);
+  const scenes = { 5: buildKitchen(1.0, 0), 6: buildDentist(2.2, 0), 7: buildSchool(0, 0, 7), 8: buildMountain(0, 0), 9: buildOcean(0, 0) };
+  const at = (s, x, y) => { s.g.position.set(x, y, 0); s.g.scale.setScalar(SC); scene.add(s.g); };
+  for (const [i, s] of Object.entries(scenes)) at(s, i === '9' ? OCEAN_X : LEN[i], rowY(+i));
+  const room = buildRoom(0); at(room, 4.2, rowY(9));
 
   let view = null;
   function update(t) {
     const k = curRow(t), final = t >= FLASH2;
+    view = camAt(t); const cc = view.c;
     ROWS.forEach((r, i) => {
       const L = tipAt(i, t), on = L >= 0;
-      bars[i].visible = on && i > 0; bars[i].scale.x = Math.max(L, 0.04);
-      icons[i].scale.setScalar(on ? Math.min(1, (t - r.s) / 0.12) : 0);
+      bars[i].visible = on && i > 0; bars[i].scale.x = Math.max(L, 0.04); bars[i].scale.y = thick(cc);
+      icons[i].scale.setScalar(on ? Math.min(1, (t - r.s) / 0.12) * lerp(ICON[0], ICON[1], cc) : 0); icons[i].position.x = lerp(ICON_X[0], ICON_X[1], cc);
     });
-    dot.scale.setScalar(t >= ROWS[0].s ? sstep(ROWS[0].s, ROWS[0].s + 0.08, t) : 0);
+    dot.scale.setScalar(t >= ROWS[0].s ? sstep(ROWS[0].s, ROWS[0].s + 0.08, t) * lerp(1, 1.6, cc) : 0); dot.position.x = 0.2 * lerp(1, 1.6, cc);
     lap.visible = lapEdge.visible = final;
     const lt = lapTip(t); lap.scale.x = lapEdge.scale.x = lt + 300;
     for (const [i, s] of Object.entries(scenes)) {
@@ -369,7 +350,6 @@ function buildMain(stage) {
     if (k >= 5 && !final) { const r = ROWS[k], cS = r.done - r.plan[r.plan.length - 1][1]; hide = t >= cS && t < (r.hold ?? FLASH1); }
     grid.visible = !hide;
     // カメラ
-    view = camAt(t);
     const dist = view.w / (2 * TANH);
     cam.position.set(view.cx, view.cy + dist * Math.sin(TILT), dist * Math.cos(TILT)); cam.lookAt(view.cx, view.cy, 0);
     cam.near = dist * 0.05; cam.far = dist * 6 + 200; cam.updateProjectionMatrix();
@@ -403,7 +383,7 @@ function buildEarth(stage) {
     geo.setDrawRange(0, Math.max(1, Math.floor(u * TUB)) * RAD * 6);
     cap.position.set(RING_R * Math.sin(a), RING_R * Math.cos(a), 0);
     earth.g.rotation.y = t * 0.4; earth.u.ct.value = t * 0.05;
-    const d = 98 - 6 * sstep(FLASH1, FLASH2, t);
+    const d = 84 - 6 * sstep(FLASH1, FLASH2, t);
     cam.position.set(0, 4, d); cam.lookAt(0, 0.5, 0);
   }
   return { scene, cam, update, samples: () => 8, bloom: () => 0.35 };
@@ -414,23 +394,27 @@ function createLabels() {
   const root = document.getElementById('ui');
   const mk = css => { const e = document.createElement('div'); e.className = 't'; e.style.cssText = css; root.appendChild(e); return e; };
   const names = NAMES.map(n => { const e = mk('font-size:56px;-webkit-text-stroke:12px #000;transform-origin:0 100%;text-align:left'); e.textContent = n; return e; });
-  const nums = NUMS.map(n => { const e = mk('font-size:84px;color:#ffe033;-webkit-text-stroke:16px #000;transform-origin:0 50%;text-align:left'); e.textContent = n; return e; });
+  const nums = NUMS.map((n, k) => { const e = mk(`font-size:${k === 9 ? 80 : 84}px;color:#ffe033;-webkit-text-stroke:16px #000;transform-origin:0 50%;text-align:left`); e.innerHTML = k === 9 ? 'まだ終わって<br>いない' : n; return e; });
   const proj = (x, y, cam) => { const p = V3(x, y, 0.3).project(cam); return [(p.x + 1) / 2 * W, (1 - p.y) / 2 * H]; };
   return function draw(t, main) {
-    const cam = main.cam, earth = t >= FLASH1 && t < FLASH2, final = t >= FLASH2;
+    const cam = main.cam, cc = main.view().c, earth = t >= FLASH1 && t < FLASH2, final = t >= FLASH2;
     ROWS.forEach((r, k) => {
       const ne = names[k], nu = nums[k];
       ne.style.opacity = 0; nu.style.opacity = 0;
       if (earth || t < r.s || (final && k !== 9)) return;
-      const tip = k === 9 && final ? lapTip(t) : k === 0 ? 0.32 : Math.max(tipAt(k, t), 0.04);
-      const [tx, ty] = proj(tip, rowY(k), cam), [, top] = proj(0, rowY(k) + 0.5, cam), [sx] = proj(-3.0, rowY(k), cam);
-      if (tx < 0 || ty < -100 || ty > H + 100) return;
-      ne.style.left = Math.max(sx, 24) + 'px'; ne.style.top = (top - 12 - 66) + 'px'; ne.style.opacity = 1;
+      const tip = k === 9 && final ? lapTip(t) : k === 0 ? 0.4 * lerp(1, 1.6, cc) : Math.max(tipAt(k, t), 0.04);
+      const [tx, ty] = proj(tip, rowY(k), cam), [, top] = proj(0, rowY(k) + thick(cc) / 2, cam), [sx] = proj(lerp(-3.2, NAME_X, cc), rowY(k), cam);
+      if (tx < 0 || top - 78 < 150 || ty > H + 100) return;
+      ne.style.left = (final ? 24 : Math.max(sx, 24)) + 'px'; let nfs = lerp(56, 68, cc); ne.style.fontSize = nfs + 'px'; const room = W - 16 - Math.max(final ? 24 : sx, 24);
+      if (ne.offsetWidth > room) { nfs = Math.max(56, nfs * room / ne.offsetWidth); ne.style.fontSize = nfs + 'px'; }
+      ne.style.top = (top - 12 - nfs * 1.18) + 'px'; ne.style.opacity = 1;
       ne.style.transform = `scale(${pop(t - r.s)})`;
       const shown = k === 9 ? (final && t >= ARRIVE) : t >= r.done;
       if (shown) {
-        const at = k === 9 ? ARRIVE : r.done, wpx = nu.offsetWidth;
-        nu.style.left = Math.min(tx + 22, W - 24 - wpx) + 'px'; nu.style.top = (ty - 49) + 'px'; nu.style.opacity = 1;
+        const at = k === 9 ? ARRIVE : r.done;
+        nu.style.fontSize = lerp(k === 9 ? 80 : 84, k < 2 ? 150 : 112, cc) + 'px'; nu.style.webkitTextStroke = (k < 2 && cc > 0.5 ? 22 : 16) + 'px #000';
+        const wpx = nu.offsetWidth, hpx = nu.offsetHeight;
+        nu.style.left = Math.min(tx + 22, W - 24 - wpx) + 'px'; nu.style.top = (ty - hpx / 2) + 'px'; nu.style.opacity = 1;
         nu.style.transform = `scale(${pop(t - at)})`;
       }
     });
