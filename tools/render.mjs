@@ -1,8 +1,8 @@
 // 動画を書き出す。
 //   node tools/render.mjs <id>            本番（1080x1920・全コマ）→ out/<id>/final.mp4
 //   node tools/render.mjs <id> --draft    下書き（540x960・半分のコマ数）→ out/<id>/draft.mp4
-//   node tools/render.mjs <id> --stills 0.5,3,12.4   指定秒の静止画 → out/<id>/stills/
-// どれも終わると out/<id>/sheet.png（1秒ごとのコマの一覧）と report.json（自動検査の結果）を出す。
+//   node tools/render.mjs <id> --stills 0.5,3.5,12.4   指定秒の静止画 → out/<id>/stills.png
+// 下書きと本番は、終わると out/<id>/sheet.png（0.5、1.5、2.5…秒のコマの一覧）と report.json（自動検査の結果）を出す。
 import puppeteer from 'puppeteer-core';
 import { spawn, execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -56,8 +56,9 @@ for (let f = 0; f < N; f += step) {
 }
 ff.stdin.end(); await new Promise(r => ff.on('close', r));
 const ui = await page.evaluate(f => window.report(), 0); await browser.close(); release();
-const cols = Math.ceil(meta.duration / 2);
-execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', file, '-vf', `fps=1,scale=216:-1,tile=${cols}x2`, '-frames:v', '1', `${OUT}/sheet.png`]);
+// 一覧は 0.5、1.5、2.5…秒のコマを並べる（整数の秒は字幕が跳ねる瞬間に当たりやすいので避ける）
+const cols = Math.ceil(Math.floor(meta.duration) / 2);
+execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-ss', '0.5', '-i', file, '-vf', `fps=1,scale=216:-1,tile=${cols}x2:color=0x404040`, '-frames:v', '1', `${OUT}/sheet.png`]);
 const result = check(file, { meta, ui, errors, draft });
 fs.writeFileSync(`${OUT}/report.json`, JSON.stringify(result, null, 2));
 console.log(`${draft ? '下書き' : '本番'}: ${file}（${((Date.now() - t0) / 1000).toFixed(0)}秒）`);
